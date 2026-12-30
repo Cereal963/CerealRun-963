@@ -1,0 +1,66 @@
+# Oblivion Line
+
+A first-person 3D runner that plays in the browser. Sprint, jump and climb through eight dark fantasy worlds while a wall of red lasers erases everything behind you.
+
+## Worlds
+
+- The Drowned Wood
+- The Bone Waste
+- The Black Tide
+- The Hollow Orbit
+- The Crimson Ascent
+- The Temple Below
+- The Endless Loom
+- The Dead Signal
+
+## Controls
+
+| Keyboard and mouse | Action |
+|---|---|
+| W A S D | Run |
+| Shift | Sprint, while your stamina lasts |
+| Space | Jump (hold to go higher) |
+| Mouse | Look |
+| Q or right mouse button | Look behind you |
+| P or Esc | Pause |
+
+On a touch screen, run with your left thumb (push all the way to sprint), drag with your right thumb to look, and use the button to jump. Keep pushing near a ledge to climb it.
+
+## Run it locally
+
+There is nothing to install or build, but the game has to be opened through a web server. Double-clicking `index.html` won't work, because browsers block JavaScript modules on `file://` pages.
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+## Project layout
+
+```
+index.html          Page, menus and styles
+src/                Game code
+  main.js           Game loop, input, quality settings and screens
+  core.js           Shared state, geometry helpers, materials and asset loading
+  world.js          Builds each world and runs everything that moves in it
+  player.js         First-person movement
+  laser.js          The wall behind you
+  sunken.js, heaven.js, loom.js, grid.js
+                    The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
+  assets.js, scenery.js, titans.js, sky.js
+                    Models, landmarks, giant creatures and skies
+  fx.js, post.js, audio.js
+                    Particles, image effects and sound
+assets/
+  fonts/            Web fonts
+  models/           Model data (JSON)
+  textures/         Surface textures and foliage
+vendor/three/       Three.js r180
+```
+
+## Credits
+
+- [Three.js](https://threejs.org), MIT License (`vendor/three/LICENSE.txt`)
+- IM Fell Double Pica by Igino Marini and Spectral by The Spectral Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
+- Scanned surface textures from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0
