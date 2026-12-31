@@ -18,7 +18,7 @@ function hang(S, r, x, y, z, s) {
   S.actors.push(t => { body.position.set(.30 * Math.sin(t * .21 * v + p), .55 * Math.sin(t * .33 * v + p * 2), .30 * Math.cos(t * .17 * v + p)); body.rotation.z = .025 * Math.sin(t * .27 * v + p * 3); body.rotation.x = .02 * Math.sin(t * .19 * v + p); });
 }
 export function* looming(S, r, ribs) {
-  const { z0, z1 } = S, inside = z => z < ribs[0] + 8 && z > ribs[1] - 8; let side = r.sign();   // among the great ribs they stay outside, and look in between
-  for (let i = 0, z = z0 + 6; z > z1 + 20 && i < 20; i++, z -= r.range(8.5, 13)) { side = -side; const s = r.range(1.0, 1.65), x = side * (inside(z) ? 29.5 + 5.2 * s + r() * 5 : 14.5 + 5.2 * s + r() * 5), y = r.range(3.8, inside(z) ? 12 : 9.5) + (s < 1.2 ? 2 : 0); hang(S, r, x, y, z, s); if (i % 4 === 3) yield; }
+  const { z0, z1 } = S, inside = z => z < ribs[0] + 8 && z > ribs[1] - 8; let side = r.sign(); const hand = (x, z, s) => (S.rocks || []).some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] * 1.8 + 3 * s);   // among the great ribs they stay outside, and look in between
+  for (let i = 0, z = z0 + 6; z > z1 + 20 && i < 20; i++, z -= r.range(8.5, 13)) { side = -side; const s = r.range(1.0, 1.65), d = (inside(z) ? 29.5 + 5.2 * s + r() * 5 : 14.5 + 5.2 * s + r() * 5), y = r.range(3.8, inside(z) ? 12 : 9.5) + (s < 1.2 ? 2 : 0); if (hand(side * d, z, s)) side = -side; const x = side * d; hang(S, r, x, y, z, s); if (i % 4 === 3) yield; }
   for (const [k, s] of [[.835, 1], [.835, -1], [.94, 1], [.94, -1]]) { const z = -(Math.round(S.s0 + k * 36) + .5) * 3.6, q = r.range(1.42, 1.62); if (S.loom.some(o => o.x * s > 0 && Math.abs(o.z - z) < 7)) continue; hang(S, r, s * (15 + 5.2 * q), r.range(5, 9), z, q); } yield;
 }
