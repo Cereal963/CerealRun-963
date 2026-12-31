@@ -47,6 +47,9 @@ src/                Game code
   player.js         First-person movement
   laser.js          The wall behind you
   remains.js        The skeletons lying in The Bone Waste, and what they stop and hold
+  looming.js        The Bone Waste: the hooded giants hanging in the air
+  brood.js          The Bone Waste: the scorpions, where they sit, and the sand they throw
+  crawl.js          The Bone Waste: the centipedes, their trails, and the one that leaps the path
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
   tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
