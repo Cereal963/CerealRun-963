@@ -3,7 +3,8 @@ import { THREE, U, TEX, MDL, FAR, LIGHT, COMMON, M, Glow, m4, at, merge, neutral
 import { A, MAT } from './assets.js';
 import { mist, fx, blooms, Lines } from './fx.js';
 import { Titan, flock } from './titans.js';
-import { mk, grp, solid, deep } from './world.js';
+import { mk, grp, solid, deep, block } from './world.js';
+import { puppets } from './puppets.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), one = (g, m, o = {}) => asset([{ geo: g, mat: m }], o), LV = (P, n) => new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), n);
 const GOLD = [1, .58, .22], DYE = [[.12, .06, .75], [.62, .08, 1.0], [1.5, .07, .42], [1.7, .50, .07], [1.4, .95, .20], [.06, .95, .85]];
 
@@ -12,7 +13,7 @@ const DYES = `
 const vec3 DY[7]=vec3[7](vec3(.045,.018,.27),vec3(.26,.022,.50),vec3(.74,.022,.17),vec3(.95,.20,.022),vec3(.86,.50,.075),vec3(.016,.40,.38),vec3(.045,.018,.27));
 vec3 dye(float t){ t=fract(t)*6.; int i=int(t); return mix(DY[i],DY[i+1],smoothstep(.25,.75,fract(t))); }
 float qc(vec2 p,float h){ return cos(p.x+h)+cos(p.x*.309+p.y*.951-h*.7)+cos(-p.x*.809+p.y*.588+h*1.3)+cos(-p.x*.809-p.y*.588-h)+cos(p.x*.309-p.y*.951+h*.5); }`;
-const PAT = `${DYES}
+export const PAT = `${DYES}
 vec3 gGl;
 float ln(float v,float w){ float f=fwidth(v)+1e-4; return (1.-smoothstep(w,w+f*1.6,.5-abs(fract(v)-.5)))*clamp(w*5./f,0.,1.); }
 void motif(vec2 p,float h,float sd,out vec3 c,out float g){ float v=qc(p,h)*.42+sd*3.; float b=floor(v+.5); c=dye(b*.137+sd)*(.50+.50*cos(6.2832*(v-b))); g=ln(v+.5,.05); g=max(g,.55*ln(qc(p*2.618+3.,-h*.6)*.5,.045)*step(.5,fract(b*.5))); }
@@ -67,8 +68,8 @@ export const loom = {
   name: 'The Endless Loom', line: 'You are the loose thread.', med: -40, sink: 6, gateBack: 5, lamp: 'silk', glyph: [1.4, .3, 1.7], dust: [.70, .34, .85],
   pack: { mdl: ['weaver', 'warm', 'doll', 'grub', 'shears', 'needleeye', 'moth'], tex: ['fabric', 'metal'] },
   rules: { float: ['rug', 'rug', 'button'], pads: 'shroom', traffic: ['spool', 'moth'], v: [1.4, 2.6], tv: [5.6, 8], bag: ['river', 'traffic', 'breach', 'pulse', 'hurdle', 'crumble', 'river', 'chasm'], must: ['stitch', 'shears', 'gauntlet', 'weft'], multi: { stitch: [1, 2, 1.7], shears: [1, 1] }, sets: { weft: 4 } },
-  why: { needle: 'Stitched down', shears: 'Cut short', weft: 'Woven in', spindle: 'Pricked', grub: 'Chewed', spool: 'Wound up', moth: 'Mistaken for a flame', unravel: 'Unravelled', fell: 'You slipped a stitch' },
-  events: { snip: [26, .5], stitchs: [20, .15], shuttle: [20, .1], jerk: [16, 0], flutter: [14, 0] },
+  why: { needle: 'Stitched down', shears: 'Cut short', weft: 'Woven in', spindle: 'Pricked', grub: 'Chewed', spool: 'Wound up', moth: 'Mistaken for a flame', unravel: 'Unravelled', sewn: 'Sewn into the pattern', fell: 'You slipped a stitch' },
+  events: { snip: [26, .5], stitchs: [20, .15], shuttle: [20, .1], jerk: [16, 0], flutter: [14, 0], haul: [44, 0], weave: [56, 0], fling: [56, .25], sewBy: [6, .4], unpick: [24, .35] },
   sfx: {
     snip(v, p) { this.hiss(5200, 2600, .22, .5 * v, 4, 2, .02, p); this.tone(2100, 1500, .10, .16 * v, 'triangle', 2, .16, .001, p); this.tone(1420, 1410, 1.3, .10 * v, 'sine', 2, .17, .001, p); this.tone(120, 40, .3, .6 * v, 'sine', 1, .16, .003, p); },
     stitchs(v, p) { this.tone(180, 70, .09, .5 * v, 'triangle', 1, 0, .002, p); this.hiss(3000, 1200, .05, .22 * v, 2, 1, .001, p); this.tone(1900, 1880, .5, .035 * v, 'sine', 2, .01, .001, p); },
@@ -76,6 +77,14 @@ export const loom = {
     jerk(v, p) { for (let i = 0; i < 3; i++) this.tone(620 - i * 90, 380, .04, .10 * v, 'square', 1, i * .06, .002, p); },
     bounce() { this.tone(150, 420, .26, .42, 'sine', 1, 0, .008); this.hiss(500, 1500, .16, .15, 1, 1); },
     harp(v = 1, p = 0) { const s = [0, 3, 5, 7, 10, 12, 15, 19], n = 5 + Math.floor(Math.random() * 4), o = Math.random() < .5 ? 1 : -1; for (let i = 0; i < n; i++) { const f = 220 * Math.pow(2, s[o > 0 ? i % 8 : 7 - i % 8] / 12); this.tone(f, f * .997, 2.2, .075 * v, 'triangle', 2, i * .13, .004, p); this.tone(f * 2.004, f * 2, 1.2, .025 * v, 'sine', 2, i * .13, .004, -p); } },
+    // the large ones: a rope taking weight, cloth being made in a hurry, cloth leaving a hand, and coming apart. Whatever is still to come of them is cut off by a pause
+    strung(f) { const b = this.bus, made = this.held ||= []; this.bus = (p, w) => { const g = b.call(this, p, w); made.push(g); return g; }; f(); delete this.bus; if (made.length > 90) made.splice(0, made.length - 90); },
+    still() { if (this.c) for (const g of this.held || []) g.gain.setTargetAtTime(0, this.c.currentTime, .02); this.held = []; },
+    haul(v, p) { this.strung(() => { let w = 0; for (let i = 0; i < 9; i++) { const f = 230 + 34 * i + 60 * Math.random(); this.tone(f, f * .86, .05, .075 * v, 'sawtooth', 1, w, .003, p); this.hiss(f * 5, f * 3.6, .035, .13 * v, 9, 1, .002, p, w); w += .030 + .055 * Math.random(); } this.tone(74, 52, .26, .30 * v, 'triangle', 1, w * .55, .01, p); }); this.jerk(v * .8, p); },
+    weave(v, p) { this.jerk(v, p); this.strung(() => { const s = [0, 3, 5, 7, 10, 12, 15, 19, 22, 24]; let w = .06; for (let i = 0; i < 10; i++) { const f = 220 * Math.pow(2, s[i] / 12); this.tone(f, f * .998, .42, .17 * v, 'triangle', 1, w, .004, p); this.hiss(1500 + i * 190, 2300 + i * 220, .045, .6 * v, 3, 1, .004, p * (i % 2 ? 1 : .6), w + .02); w += .115 - i * .0065; } this.tone(110, 232, .92, .3 * v, 'sawtooth', 1, 0, .75, p); this.hiss(500, 2600, .93, .32 * v, 2.5, 1, .7, p); }); },
+    fling(v, p) { this.strung(() => { this.hiss(420, 2300, .30, 1.24 * v, .8, 1, .05, p); this.hiss(2600, 700, .42, .4 * v, 1.6, 1, .10, p, .10); this.tone(164, 118, .55, .6 * v, 'sawtooth', 1, 0, .003, p); this.tone(329, 238, .30, .24 * v, 'triangle', 1, 0, .002, p); }); },
+    sewBy(v, p) { this.strung(() => { this.hiss(520, 1900, .20, .99 * v, 1, 1, .06, p); for (let i = 0; i < 5; i++) this.hiss(2400, 1500, .03, .288 * v, 4, 0, .003, p, .03 + i * .034); }); },
+    unpick(v, p) { this.strung(() => { this.tone(118, 48, .20, .625 * v, 'sine', 1, 0, .003, p); this.hiss(900, 260, .20, .525 * v, .8, 1, .004, p); for (let i = 0; i < 6; i++) { const f = 880 * Math.pow(2, -[0, 2, 5, 7, 9, 12][i] / 12); this.tone(f, f * .8, .10, .081 * v, 'triangle', 1, .05 + i * .05 + .02 * Math.random(), .002, p); } }); },
   },
   sound: { call: 43, root: 55, air: [340, .07, 5200, .012], floor: (s, k, v, j) => { s.hiss(620 * j, 260, .16, .30 * v, .6); s.tone(84 * j, 46, .10, .34 * v); } },
   wx: { v: [.35, -.22, .5], size: .030, st: 0, col: [2.0, .9, 1.9, .8], n: 900, mode: 0 },
@@ -128,13 +137,12 @@ export const loom = {
   },
   blocks: ['dollH', 'dollH', 'yarn', 'pinc', 'caps', 'spoolU', 'silk'],
   prop(S, sc, k, x, z, l, r, tint, gy) {
-    const post = (px, pz, rad, h) => l && l.posts.push({ x: px, z: pz, r: rad, h });
-    if (k === 'silk') { sc.add(B.silkA, m4(x, gy + .42, z, 0, r() * 6, 0, 1.15)); sc.add(B.silkL, m4(x, gy, z, 0, r() * 6, 0, 1.25)); (S.LA ||= []).push([x, gy + 1.45, z, 4.6, 1.5, .72, .24]); S.lampPts.push([x, gy + 1.6, z + .5, .95]); post(x, z, .66, 2.2); }
-    else if (k === 'dollH') { const o = mk(MDL.doll, Q.doll), f = mk(FAR.dollm, Q.doll), g = grp(o, f), s = r.range(.92, 1.08); g.position.set(x, gy + .10, z); g.rotation.y = r.range(-.6, .6); g.scale.setScalar(s); S.group.add(g); S.watchers.push({ g, o, f }); (S.pup ||= []).push({ g, x, y: gy + .10, z, s, ph: r() * 6, solo: 1 }); post(x, z, .55, 2.5); }
-    else if (k === 'yarn') { const s = r.range(.85, 1.15); sc.add(B.yarnB, m4(x, gy + s * .92, z, r() * 6, r() * 6, r() * 6, s), tint); for (const a of [-.5, .45]) sc.add(B.pin, m4(x + a * .7, gy + s * 1.55, z, r.range(-.3, .3), 0, -a * 1.5, 1.7)); post(x, z, s * .95, s * 1.8); }
-    else if (k === 'pinc') { sc.add(B.cush, m4(x, gy + .05, z, 0, r() * 6, 0, 1.05), tint); for (let i = 0; i < 13; i++) { const a = i * 2.4, q = .20 * Math.sqrt(i), nx = Math.cos(a) * q, nz = Math.sin(a) * q; sc.add(B.pin, m4(x + nx * 1.45, gy + 1.42 - q * q * .65, z + nz * 1.45, nz * .75, 0, -nx * .75, .8)); } post(x, z, .95, 1.6); }
-    else if (k === 'caps') { for (let i = 0; i < 4; i++) { const a = i * 1.9 + r(), q = i ? .72 : 0, s = i ? r.range(.34, .55) : .78; sc.add(B.cap, m4(x + Math.cos(a) * q, gy + s * (i ? 1.5 : 1.9), z + Math.sin(a) * q, r.range(-.1, .1), r() * 6, r.range(-.1, .1), s, s * (i ? .55 : .68), s)); } post(x, z, .72, 1.9); }
-    else { sc.add(B.spoolA, m4(x, gy + .86, z, 0, r() * 6, 0, .86, 1.2, .86)); post(x, z, 1.0, 1.65); }
+    if (k === 'silk') { sc.add(B.silkA, m4(x, gy + .42, z, 0, r() * 6, 0, 1.15)); sc.add(B.silkL, m4(x, gy, z, 0, r() * 6, 0, 1.25)); (S.LA ||= []).push([x, gy + 1.45, z, 4.6, 1.5, .72, .24]); S.lampPts.push([x, gy + 1.6, z + .5, .95]); block(l, x, z, .66, .46, 2.24, .28); }
+    else if (k === 'dollH') { const o = mk(MDL.doll, Q.doll), f = mk(FAR.dollm, Q.doll), g = grp(o, f), s = r.range(.92, 1.08); g.position.set(x, gy + .10, z); g.rotation.y = r.range(-.6, .6); g.scale.setScalar(s); S.group.add(g); S.watchers.push({ g, o, f }); (S.pup ||= []).push({ g, x, y: gy + .10, z, s, ph: r() * 6, solo: 1 }); block(l, x, z, .60, .42, .10 + 2.24 * s, .28); }
+    else if (k === 'yarn') { const s = r.range(.85, 1.15); sc.add(B.yarnB, m4(x, gy + s * .92, z, r() * 6, r() * 6, r() * 6, s), tint); for (const a of [-.5, .45]) sc.add(B.pin, m4(x + a * .7, gy + s * 1.55, z, r.range(-.3, .3), 0, -a * 1.5, 1.7)); block(l, x, z, s * .97, s * .70, s * 1.86, s * .50); }
+    else if (k === 'pinc') { sc.add(B.cush, m4(x, gy + .05, z, 0, r() * 6, 0, 1.05), tint); for (let i = 0; i < 13; i++) { const a = i * 2.4, q = .20 * Math.sqrt(i), nx = Math.cos(a) * q, nz = Math.sin(a) * q; sc.add(B.pin, m4(x + nx * 1.45, gy + 1.42 - q * q * .65, z + nz * 1.45, nz * .75, 0, -nx * .75, .8)); } block(l, x, z, 1.06, .88, 1.92, .64); }
+    else if (k === 'caps') { for (let i = 0; i < 4; i++) { const a = i * 1.9 + r(), q = i ? .72 : 0, s = i ? r.range(.34, .55) : .78; sc.add(B.cap, m4(x + Math.cos(a) * q, gy + s * (i ? 1.5 : 1.9), z + Math.sin(a) * q, r.range(-.1, .1), r() * 6, r.range(-.1, .1), s, s * (i ? .55 : .68), s)); block(l, x + Math.cos(a) * q, z + Math.sin(a) * q, i ? s * .84 : .72, i ? s * .84 : .72, i ? s * 1.5 : 1.49, i ? s * .7 : .56); } }
+    else { sc.add(B.spoolA, m4(x, gy + .86, z, 0, r() * 6, 0, .86, 1.2, .86)); block(l, x, z, 1.0, 1.0, 1.72, .86); }
   },
   gate(S, gz) { // through the eye
     const G = S.group, o = mk(MDL.needleeye, Q.big); o.position.set(0, 0, gz); o.frustumCulled = false; G.add(o); S.lods.push([o, MDL.needleeye, FAR.needleeye, 110]); const sh = mk(B.shaft ??= neutral((() => { const g = LV([[3.9, 0], [3.8, 40], [3.1, 90], [1.7, 135], [.15, 172], [0, 173]], 22); g.scale(1, 1, .66); return g; })()), Q.big); sh.position.set(0, 69.5, gz); sh.frustumCulled = false; G.add(sh); return { hw: 11.0, fw: 27.5, fh: 54, sink: 1.8, fz: 0, clip: 'abs(vW.x)>14.6*pow(max(0.,1.-pow(abs(vW.y-12.)/41.5,2.2)),.8)' }; },
@@ -162,6 +170,6 @@ export const loom = {
     const tip = V(0, 0, 0), lk = eye.material.uniforms.uLk.value, col = [DYE[2], DYE[4], DYE[5], DYE[1], DYE[3], DYE[2]]; S.actors.push((t, dt, pz) => { let n = 0; for (const a of ar) { const { o, s, k, ph } = a, pl = Math.sin(t * .42 + ph), pw = pl > .55 ? (pl - .55) * 1.6 : 0; o.rotation.set(-.55 + k * .20 + .10 * pl - pw * .5, a.a + .10 * Math.sin(t * .23 + ph), s * (.10 + k * .20 + .06 * Math.sin(t * .31 + ph * 2)), 'YXZ'); o.updateMatrixWorld(); tip.set(s * .6, -28.6, 29.6).applyMatrix4(o.matrixWorld); for (let q = 0; q < 3; q++) thr.set(n++, tip, [a.gx + s * q * 9, q === 1 ? 26 : 4, a.gz - q * 16], .16, G2(col[(k + q) % 6], .85), (ph + q) / 6, 9 - pw * 14); } { const e = [0, 32, S.gateZ], h = ar[0]; tip.set(-.6, -28.6, 29.6).applyMatrix4(h.o.matrixWorld); thr.set(n++, tip, e, .42, [2.6, 1.15, .22], .1, 4); thr.set(n++, e, [-3, 40, lerp(z0, z1, .45)], .42, [2.6, 1.15, .22], .1, 9); thr.set(n++, [-3, 40, lerp(z0, z1, .45)], [6, 64, z0 + 60], .42, [2.6, 1.15, .22], .1, 10); } thr.flush(); lk.set(clamp((S.px || 0) / 90, -.3, .3) + .05 * Math.sin(t * .3), -.40, .9).normalize(); eye.material.uniforms.uOp.value = Math.sin(t * .29) > .992 ? .05 : 1; halo.rotation.z = t * .010; });
     S.idol = { x: wx, y: eye.position.y, z: eye.position.z, r: .10, on: () => true }; S.cues = [{ k: .04, type: 'harp' }, { k: .28, type: 'harp' }, { k: .46, type: 'call' }, { k: .62, type: 'harp' }, { k: .85, type: 'harp' }];
     G.add(flock(70, 0, 16, zk(.5), 44, 22, .55, 0x7a2a9a, .1), flock(40, 0, 70, z1 - 60, 90, 60, 1.8, 0x1a0830, .3));
-    const mm = []; for (let i = 0; i < 40; i++) mm.push([r.range(-40, 40), r.range(.5, 3), lerp(z0, z1 - 40, r()), r.range(14, 28), .16]); for (const l of S.lanes) if (!solid(l)) for (let i = 0; i < 2; i++) mm.push([r.range(-24, 24), r.range(-26, -10), l.z + r.range(-2, 2), r.range(16, 30), .40]); for (let i = 0; i < 34; i++) mm.push([r.range(-260, 260), r.range(-14, 40), z1 - r.range(50, 240), r.range(70, 170), .30]); G.add(mist(mm)); G.add(blooms(S.LA || [])); yield;
+    const mm = []; for (let i = 0; i < 40; i++) mm.push([r.range(-40, 40), r.range(.5, 3), lerp(z0, z1 - 40, r()), r.range(14, 28), .16]); for (const l of S.lanes) if (!solid(l)) for (let i = 0; i < 2; i++) mm.push([r.range(-24, 24), r.range(-26, -10), l.z + r.range(-2, 2), r.range(16, 30), .40]); for (let i = 0; i < 34; i++) mm.push([r.range(-260, 260), r.range(-14, 40), z1 - r.range(50, 240), r.range(70, 170), .30]); G.add(mist(mm)); G.add(blooms(S.LA || [])); yield; yield* puppets(S, sc);
   },
 };

@@ -53,6 +53,7 @@ src/                Game code
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
   flora.js          The flowers of The Drowned Wood
+  puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
   casting.js        Aiming, throwing and flight for anything that shoots, in any world,
                     and the rules for when it may
   serpent.js        The Hollow Orbit: the feathered serpents, their routes and their voice
