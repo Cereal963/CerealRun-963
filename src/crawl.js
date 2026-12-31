@@ -1,6 +1,6 @@
 // The centipedes of The Bone Waste. Every one of them is the same few plates, laid end to end along a trail that was measured off the bone and the sand,
 // so that the body goes exactly where the head went and the feet come down on something. One of them uses the road.
-import { THREE, U, MDL, COMMON, m4, noise, rng, lerp, smooth, clamp, L } from './core.js';
+import { THREE, U, MDL, FAR, COMMON, m4, noise, rng, lerp, smooth, clamp, L } from './core.js';
 import { A, MAT } from './assets.js';
 import { fx } from './fx.js';
 import { solid } from './world.js';
@@ -21,8 +21,8 @@ const PART = {
     for (const s of [-1, 1]) { n = B.g.length; B.limb(curve([[s * .40, .22, .22], [s * .74, .16, .50], [s * .72, .12, .92], [s * .40, .10, 1.18], [s * .10, .10, 1.24]]), t => .155 * Math.pow(1 - t, .62) + .006, 26, 12, { balls: 6, wear: t => .4 + .4 * smooth(.55, 1, t) }); mark(B, n, x => [s, clamp(1 - Math.abs(x) / .74), 4]); n = B.g.length; B.limb(curve([[s * .22, .42, .86], [s * .52, .62, 1.35], [s * 1.05, .74, 1.75], [s * 1.70, .70, 1.95], [s * 2.35, .56, 1.90]]), t => .042 * (1 - .75 * t) * (1 + .22 * Math.sin(t * 90)), 40, 6, { balls: 4, wear: () => .5 }); mark(B, n, x => [s, clamp((Math.abs(x) - .22) / 2.13), 2]); n = B.g.length; for (let i = 0; i < 4; i++) B.knob(s * (.30 + .06 * (i % 2)), .48 - .03 * (i >> 1), .60 + .10 * (i >> 1) + .03 * (i % 2), .034); mark(B, n, () => [0, 0, 3]); } },
   *tail(B) { plate(B, .42, .19, .8, .1); for (const s of [-1, 1]) { const n = B.g.length; B.limb(curve([[s * .22, .32, -.25], [s * .42, .40, -.75], [s * .62, .28, -1.35], [s * .66, .10, -1.95]]), t => .095 * (1 - .82 * t) * (1 + .3 * bump(t, .35, .04) + .3 * bump(t, .68, .035)), 20, 8, { balls: 4, wear: () => .5 }); mark(B, n, (x, y, z) => [s, clamp((-z - .25) / 1.7), 2]); } },
 };
-export function* centipede(low) { // made once
-  if (A.crawl) return; const F = {}; for (const n in PART) { const B = new Bones(low ? .42 : .72); for (const _ of PART[n](B)) yield; F[n] = yield* B.done(); yield; } A.crawl = F;
+export function* centipede(low) { // made once, and once more, coarser, for a slow machine
+  const at = low ? 'crawlL' : 'crawl'; if (A[at]) return; const F = {}; for (const n in PART) { const B = new Bones(low ? .42 : .72); for (const _ of PART[n](B)) yield; F[n] = yield* B.done(); yield; } A[at] = F;
 }
 // the same lines move all of them. ARC: along a circle, for the one that jumps
 const crawlMat = arc => new THREE.ShaderMaterial({ defines: arc ? { ARC: 1 } : {}, uniforms: { ...U, uP: { value: null }, uRow: { value: 0 }, uWay: { value: 100 }, uHead: { value: 0 }, uS: { value: .7 }, uGo: { value: 0 }, uRear: { value: 0 }, uTo: { value: V(0, 0, 1) }, uR: { value: 5.4 } },
@@ -54,7 +54,7 @@ const crawlMat = arc => new THREE.ShaderMaterial({ defines: arc ? { ARC: 1 } : {
     c*=1.-.75*cr*step(vL.z,.5); float sd=smoothstep(.55,.95,N.y+(n.b-.5)*.6)*step(vL.z,.5); c=mix(c,vec3(.40,.215,.115)*(.6+.6*n.g),sd*.50); float ao=.25+.75*vK.x; vec3 o=lit(c*3.0,N,vW,gl*(1.-.8*sd)*(.5+m.g),ao)*(.55+.45*vK.x)+c*uFogColor*.35*ao;
     if(vL.z>2.5&&vL.z<3.5) o=vec3(4.6,2.7,.35)*(.35+.65*pow(abs(dot(normalize(vN),v)),2.)); gl_FragColor=vec4(laserBurn(airFog(o,vW),vW),1.); }` });
 class Crawler { // n plates of size s
-  constructor(S, n, s, arc) { const F = A.crawl, mt = this.m = crawlMat(arc); this.n = n; this.s = s; mt.uniforms.uS.value = s; this.u = mt.uniforms; this.g = new THREE.Group(); S.own.push(mt); const dark = S.detail < .5 ? null : new THREE.ShaderMaterial({ defines: mt.defines, uniforms: mt.uniforms, vertexShader: mt.vertexShader, fragmentShader: '#include <packing>\nvoid main(){ gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }' }); if (dark) S.own.push(dark); for (const [k, from, c] of [['head', 0, 1], ['seg', 1, n - 2], ['tail', n - 1, 1]]) { const b = F[k], g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const a in b.attributes) g.attributes[a] = b.attributes[a]; g.setAttribute('aN', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: c }, (_, i) => from + i)), 1)); g.instanceCount = c; const o = new THREE.Mesh(g, mt); o.frustumCulled = false; if (dark) { o.castShadow = true; o.customDepthMaterial = dark; } this.g.add(o); S.own.push(g); } S.group.add(this.g); }
+  constructor(S, n, s, arc) { const F = S.detail < .5 ? A.crawlL : A.crawl, mt = this.m = crawlMat(arc); this.n = n; this.s = s; mt.uniforms.uS.value = s; this.u = mt.uniforms; this.g = new THREE.Group(); S.own.push(mt); const dark = S.detail < .5 ? null : new THREE.ShaderMaterial({ defines: mt.defines, uniforms: mt.uniforms, vertexShader: mt.vertexShader, fragmentShader: '#include <packing>\nvoid main(){ gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }' }); if (dark) S.own.push(dark); for (const [k, from, c] of [['head', 0, 1], ['seg', 1, n - 2], ['tail', n - 1, 1]]) { const b = F[k], g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const a in b.attributes) g.attributes[a] = b.attributes[a]; g.setAttribute('aN', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: c }, (_, i) => from + i)), 1)); g.instanceCount = c; const o = new THREE.Mesh(g, mt); o.frustumCulled = false; if (dark) { o.castShadow = true; o.customDepthMaterial = dark; } this.g.add(o); S.own.push(g); } S.group.add(this.g); }
 }
 
 // ---------- the trails. A list of places with a way up from each and how sharply the ground falls away to either side, walked at an even pace
@@ -94,7 +94,7 @@ export function* crawlers(S, X, wet) {
     if (!c.length) for (const q of side(-1)) { const o = side(1).find(o => o.z === q.z); if (o && [q, o].every(e => !wet(e.z) && H(e.s * 19, e.z) > -.9 && !S.nests.some(n => n.hang === e || !n.hang && n.s === e.s && Math.abs(n.z - e.z) < 6))) c.push(r() < .5 ? [q, o, r()] : [o, q, r()]); } c.sort((a, b) => a[2] - b[2]); if (c.length) { const [a, b] = c[0], t = new Trail(yield* overRibs(S, a, b)); yield; list.push({ t, n: 27, s: .78, key: t.nearest(a.s * 19.5, 13, a.z), z: a.z + 2, bone: 1 }); } }
   // one that lives in a skull beside the road, and some that only cross the sand and go under it when they feel like it
   for (const o of S.holes) { const { x, z, s } = o;
-    if (o.skull) { const geo = MDL.skull, m = m4(x, H(x, z) - 2.3, z, .06, -s * .62, s * .05, .2), k = new THREE.Mesh(geo, MAT.boneGiant); k.applyMatrix4(m); k.castShadow = k.receiveShadow = true; G.add(k); const t = new Trail(yield* outOfSkull(S, m, geo, s > 0 ? -1 : 1, x, z, s)); list.push({ t, n: 20, s: .60, key: t.nearest(x - s * 9, H(x - s * 9, z + 4), z + 4), z: z + 4, watch: 1 }); }
+    if (o.skull) { const geo = S.detail < .5 ? FAR.skull || MDL.skull : MDL.skull, m = m4(x, H(x, z) - 2.3, z, .06, -s * .62, s * .05, .2), k = new THREE.Mesh(geo, MAT.boneGiant); k.applyMatrix4(m); k.castShadow = k.receiveShadow = true; G.add(k); const t = new Trail(yield* outOfSkull(S, m, geo, s > 0 ? -1 : 1, x, z, s)); list.push({ t, n: 20, s: .60, key: t.nearest(x - s * 9, H(x - s * 9, z + 4), z + 4), z: z + 4, watch: 1 }); }
     else { const q = onSand(S, o.P, u => 2.3 * (bump(u, .30, .055) + bump(u, .82, .10))); q.pop(); const t = new Trail(q), kx = x - s * o.b; list.push({ t, n: r.int(20, 25), s: r.range(.62, .74), key: t.nearest(kx, H(kx, z + 2), z + 2), z: z + 2, watch: 1, sand: 1 }); } yield; }
   const tex = chart(list.map(c => c.t)); list.forEach((c, k) => { for (let i = 0; i < NS; i++) tex.image.data[(k * 3 * NS + i) * 4 + 3] = c.t.K[i]; }); S.own.push(tex); const p = V(0, 0, 0), n = V(0, 0, 0), q = V(0, 0, 0);
   for (const [k, c] of list.entries()) { c.b = new Crawler(S, c.n, c.s); const u = c.b.u; u.uP.value = tex; u.uRow.value = k * 3; u.uWay.value = c.t.len; c.head = null; c.r = 0; c.go = 0; c.to = V(-1, 0, 0); c.ph = r() * 9; c.wasUp = 1; }
@@ -112,7 +112,7 @@ export function leaper(S) { // stands in for the worm: a group that is turned ab
   const it = centipede(S.detail < .5); while (!it.next().done); const R = A.worm.R, n = 22, s = 4.0 * R / (n + .9), c = new Crawler(S, n, s, 1), g = new THREE.Group(); g.add(c.g); c.u.uR.value = R - .36 * s + .2; c.u.uHead.value = (4.0 - 1.15 * s / R) * c.u.uR.value; c.u.uS.value = s; g.up2 = t => { c.u.uGo.value = t * 16; }; return g;
 }
 Object.assign(Sound.prototype, {
-  ceRun(v, p) { const n = 9, f = 2100 + Math.random() * 500; for (let i = 0; i < n; i++) this.hiss(f + 260 * Math.sin(i * 1.7), f * .8, .016, .20 * v * (.5 + .5 * Math.sin((i + .5) / n * Math.PI)), 9, 1, .001, p + (i / n - .5) * .24, i * .036 + Math.random() * .008); },
-  ceScrape(v, p) { this.hiss(900, 1500, .34, .20 * v, 9, 1, .08, p); this.hiss(1900, 1300, .28, .12 * v, 12, 1, .06, p, .10); },
+  ceRun(v, p) { const n = 9, f = 2100 + Math.random() * 500; for (let i = 0; i < n; i++) this.hiss(f + 260 * Math.sin(i * 1.7), f * .8, .018, 1.7 * v * (.5 + .5 * Math.sin((i + .5) / n * Math.PI)), 9, 1, .001, p + (i / n - .5) * .24, i * .036 + Math.random() * .008); },
+  ceScrape(v, p) { this.hiss(900, 1500, .34, 1.3 * v, 9, 1, .08, p); this.hiss(1900, 1300, .28, .85 * v, 12, 1, .06, p, .10); },
   cePour(v, p) { this.hiss(700, 2600, .45, .40 * v, .7, 1, .04, p); this.hiss(4600, 2200, 1.7, .20 * v, .8, 1, .25, p, .25); this.tone(90, 44, .4, .22 * v, 'sine', 1, 0, .02, p); this.ceRun(v * .9, p); },
 });
