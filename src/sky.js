@@ -1,4 +1,4 @@
-// The skies. Four wrong ones: a veiled ringed world, a black sun, the eye of a storm, and a planet that is not a planet.
+// The skies. Four wrong ones: a veiled ringed world, a black sun, a storm with no eye, and a planet that is not a planet.
 import { THREE, U } from './core.js';
 const c = (r, g, b) => new THREE.Color(r, g, b), v = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 
@@ -8,16 +8,16 @@ export const ENV = {
     fog: [.0135, .040, -1, .985], fogCol: c(.072, .118, .092), fogSun: c(.50, .56, .35), hemi: [c(.42, .60, .52), c(.20, .24, .15), 2.0], fill: [1.5, 1.75, 1.35], envI: 1.9, gobo: [.72, .040, .004], exposure: 1.18, wind: [.5, .2], grade: [c(.99, 1.03, .95), 1.13, .94], rays: .30, vol: .62, flame: [1.0, .46, .14] },
   desert: { mode: 1, sun: v(-.27, .31, -.91), sunCol: c(1.0, .60, .34), sunI: 5.4, zen: c(.020, .012, .022), hor: c(.62, .235, .095), glow: c(3.2, 1.35, .50), cloud: .5,
     fog: [.0058, .030, -1, .975], fogCol: c(.255, .098, .052), fogSun: c(1.05, .44, .17), hemi: [c(.52, .46, .58), c(.38, .22, .15), 2.0], fill: [1.05, 1.0, 1.1], envI: 1.3, gobo: [0, .02, .003], exposure: 1.12, wind: [1, .3], grade: [c(1.02, .99, .98), 1.13, .98], rays: .6, vol: 1.5, flame: [1.0, .30, .08] },
-  ocean: { mode: 2, sun: v(-.12, .44, -.89), sunCol: c(.74, 1.0, .88), sunI: 3.4, zen: c(.010, .017, .022), hor: c(.075, .115, .118), glow: c(.90, 1.45, 1.10), cloud: .9,
-    fog: [.0074, .026, -1.5, .975], fogCol: c(.036, .060, .066), fogSun: c(.235, .335, .29), hemi: [c(.36, .50, .54), c(.12, .18, .18), 2.4], fill: [1.5, 1.8, 1.8], envI: 2.2, gobo: [.25, .012, .008], exposure: 1.38, wind: [1.6, .7], grade: [c(.94, 1.01, 1.02), 1.14, .90], rays: .45, vol: .85, flame: [.30, 1.0, .55] },
+  ocean: { mode: 2, sun: v(-.46, .66, .42), sunCol: c(.60, .82, .96), sunI: 3.0, zen: c(.017, .026, .032), hor: c(.098, .136, .146), glow: c(0, 0, 0), cloud: .9,   // the light comes from behind you: there is nothing bright ahead but the lightning
+    fog: [.00125, .012, -1.5, .93], fogCol: c(.072, .104, .112), fogSun: c(.076, .110, .118), hemi: [c(.44, .58, .64), c(.16, .22, .23), 3.6], fill: [1.8, 2.1, 2.2], envI: 3.2, gobo: [.25, .012, .008], exposure: 2.0, wind: [1.6, .7], grade: [c(.94, 1.01, 1.04), 1.10, .98], rays: 0, vol: .8, flame: [.30, 1.0, .55] },
   space: { mode: 3, sun: v(.80, .40, -.45), sunCol: c(1.0, .93, .84), sunI: 5.6, zen: c(.002, .003, .007), hor: c(.004, .005, .012), glow: c(.4, .36, .32), cloud: 0,
     fog: [0, 0, 0, 0], fogCol: c(.012, .016, .040), fogSun: c(.05, .05, .08), hemi: [c(.46, .50, .62), c(.62, .44, .32), 3.4], fill: [2.0, 1.95, 2.05], envI: 3.4, gobo: [0, 1, 0], exposure: 1.5, wind: [0, 0], grade: [c(.99, .99, 1.04), 1.14, 1.0], rays: .5, vol: 0, flame: [.45, .62, 1.0] },
 };
 export const PLANET = v(-.50, .115, -.86);   // the thing you orbit
-const S = { mode: { value: 0 }, zen: { value: c(0, 0, 0) }, hor: { value: c(0, 0, 0) }, glow: { value: c(0, 0, 0) }, cov: { value: 0 }, eye: { value: 0 }, gaze: { value: new THREE.Vector2() }, bolt: { value: new THREE.Vector4(0, .3, -1, 0) },
+const S = { mode: { value: 0 }, zen: { value: c(0, 0, 0) }, hor: { value: c(0, 0, 0) }, glow: { value: c(0, 0, 0) }, cov: { value: 0 }, eye: { value: 0 }, gaze: { value: new THREE.Vector2() }, bolt: { value: new THREE.Vector4(0, .3, -1, 0) }, glim: { value: [new THREE.Vector4(0, .3, -1, 0), new THREE.Vector4(0, .3, -1, 0)] },
   uSunDir: { value: v(0, 1, 0) }, uSunColor: { value: c(1, 1, 1) }, uFogColor: { value: c(0, 0, 0) }, uFogSun: { value: c(0, 0, 0) }, uTime: U.uTime, uNoise: U.uNoise };
 const VERT = `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`;
-const COMMON_SKY = `varying vec3 d; uniform int mode; uniform vec3 zen,hor,glow,uSunDir,uSunColor,uFogColor,uFogSun; uniform vec4 bolt; uniform vec2 gaze; uniform float uTime,cov,eye; uniform sampler2D uNoise;
+const COMMON_SKY = `varying vec3 d; uniform int mode; uniform vec3 zen,hor,glow,uSunDir,uSunColor,uFogColor,uFogSun; uniform vec4 bolt,glim[2]; uniform vec2 gaze; uniform float uTime,cov,eye; uniform sampler2D uNoise;
   float tn(vec2 p){ return texture2D(uNoise,p).r; } float tg(vec2 p){ return texture2D(uNoise,p).g; } float tb(vec2 p){ return texture2D(uNoise,p).b; }
   float cl(vec2 p){ float t=uTime*.0014; return tn(p*.11+t)*.55+tn(p*.31+t*1.8)*.27+tg(p*.93-t)*.13+tg(p*2.7+t*3.)*.05; }
   float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -45,11 +45,15 @@ const mat = new THREE.ShaderMaterial({
     vec2 p=r.xz/(max(y,0.)+.10); vec2 st=vec2(p.x*.55+p.y*.2,p.y*1.6-p.x*.3); float n=cl(st), c2=smoothstep(.50,.78,n+.10*exp(-y*4.)); float li=clamp((n-cl(st+vec2(.10,.16)))*5.+.5,0.,1.); vec3 ash=mix(vec3(.030,.016,.018),glow*.30,li*.55*exp(-e*.055)+.10*exp(-e*.12)); col=mix(col,ash,c2*.86*smoothstep(.0,.12,y)*smoothstep(1.3,2.2,e)); 
     float s=swim(p*vec2(1.,1.1),2.,1.3); col*=1.-.45*s*smoothstep(.02,.12,y)*smoothstep(1.5,3.,e);
     col=mix(col,air(r),exp(-max(y,0.)*7.)*.97); float rim=exp(-abs(e-1.)*(e<1.?60.:15.)); col+=glow*rim*(3.4+3.*f2); col=mix(col,vec3(.0015,.001,.002),smoothstep(1.0,.955,e)); return col; }
-  vec3 tide(vec3 r){ float y=r.y; vec3 a,b; frame(uSunDir,a,b); float fw=dot(r,uSunDir); vec2 q=vec2(dot(r,a),dot(r,b)*1.35)/max(fw,.12); float rad=length(q); if(fw<.12) rad=max(rad,6.); float sw=atan(q.y,q.x)+2.3/(rad+.30)+uTime*.030/(rad+.35); float lr=log(rad+.05);
-    float n=tn(vec2(sw*.3183,lr*.22-uTime*.0020))*.54+tn(vec2(sw*.6366+.3,lr*.55-uTime*.004))*.28+tg(vec2(sw*1.2732,lr*1.2-uTime*.006))*.18; vec2 p=r.xz/(max(y,0.)+.12); n=mix(n,cl(p*1.3),smoothstep(1.2,3.2,rad)); float wall=smoothstep(.10,.30,rad);
-    float de=smoothstep(.30,.66,n+.20*wall); float li=exp(-rad*1.55); vec3 col=mix(zen*1.4+glow*.30*li,zen*.55+hor*.16+glow*li*(.62*smoothstep(.35,.7,n)),de); col+=glow*(1.5*exp(-pow(rad/.15,2.))+.40*exp(-rad*4.5))*(.75+.4*n); 
-    float bd=max(dot(r,normalize(bolt.xyz)),0.); col+=vec3(.62,.86,1.05)*bolt.w*(pow(bd,9.)*(.10+1.5*n*n)+pow(bd,90.)*1.6*n+.10*n);
-    float s=max(swim(p*1.1,1.,1.7),swim(p+vec2(.3,1.4),6.,1.2)); col*=1.-.5*s*smoothstep(.02,.1,y); return mix(col,air(r)*(1.+bolt.w*.9),exp(-max(y,0.)*6.)*.97); }
+  // no sun in this one. A roof of cloud, low and quick, turning over the hole in the sea
+  float roof(vec2 p,out float up){ vec2 q=p-vec2(0.,-2.2); float r=length(q), a=1.9/(r+.75)+uTime*.012/(r*.35+.6), c=cos(a), s=sin(a); q=mat2(c,s,-s,c)*q; vec2 w=vec2(-.026,-.011)*uTime; vec2 k=vec2(tn(q*.045+w*.2),tg(q*.05-w*.15))-.5; float f=tg(q*.47+w*1.0+k*.2)*.17+tg(q*1.13+w*1.4)*.10+tn(q*2.7+w*2.1)*.07-.02, n=tn(q*.070+w*.30+k*.07)*.42+tn(q*.165+w*.55+k*.10)*.28+f; up=tn((q+vec2(.35,.9))*.070+w*.30+k*.07)*.42+tn((q+vec2(.35,.9))*.165+w*.55+k*.10)*.28+tg((q+vec2(.12,.3))*.47+w*1.0+k*.2)*.17+f-tg(q*.47+w*1.0+k*.2)*.17; return n; }
+  vec3 tide(vec3 r){ float y=max(r.y,0.); vec2 p=r.xz/(y+.16); float up, n=roof(p,up), lump=smoothstep(.30,.70,n), edge=smoothstep(-.17,.20,n-up); float az=atan(r.x,-r.z);
+    vec3 col=mix(hor*1.10,zen,smoothstep(.0,.55,y)); col*=mix(1.30,.42,lump); col+=hor*edge*(1.-lump*.5)*.42*exp(-y*1.6);
+    float shelf=tn(vec2(az*.32+uTime*.0011,y*1.5))*.6+tg(vec2(az*.80-uTime*.0017,y*3.1+.4))*.4; col*=1.-.50*smoothstep(.44,.66,shelf)*smoothstep(.02,.10,y)*smoothstep(.42,.16,y);   // long rolls of it near the horizon
+    float veil=tn(vec2(az*.55+y*.30-uTime*.002,.31+y*.02))*.7+tn(vec2(az*2.1+y*1.1,.77))*.3; col=mix(col,hor*.62,smoothstep(.46,.68,veil)*smoothstep(.34,.02,y)*.60);   // rain, a long way off
+    vec3 L=normalize(bolt.xyz); float bd=max(dot(r,L),0.), bw=min(bolt.w,3.4); col+=vec3(.50,.70,1.0)*bw*(pow(bd,7.)*(.05+.95*n*n)+pow(bd,60.)*.9*n+.050*n)*mix(.55,1.25,edge);
+    for(int i=0;i<2;i++){ float g=max(dot(r,normalize(glim[i].xyz)),0.); col+=vec3(.42,.52,.95)*glim[i].w*(pow(g,42.)*1.5+pow(g,9.)*.16)*smoothstep(.30,.72,n)*(.35+edge); }   // light shut inside the cloud
+    return mix(col,air(r)*(1.+bw*.55),exp(-y*26.)*.90); }
   vec3 orbit(vec3 r){ vec3 col=vec3(0.); vec2 w0=vec2(tn(r.xy*.21+r.z*.1),tn(r.yz*.19-r.x*.13))-.5; vec2 nb=vec2(dot(r,vec3(.80,-.10,-.58)),dot(r,vec3(.33,.62,-.70)))*2.; float n1=cl(nb*3.1+w0*5.), n2=cl(nb.yx*4.3-w0*6.+4.), n3=cl(nb*9.+w0*9.)*.6+tg(nb*2.6+w0*2.)*.4; float bd=exp(-pow(dot(r,normalize(vec3(.42,.74,.30)))*2.+(n1-.5)*1.3,2.)*2.2);
     col+=stars(r,90.,.93)+stars(r,210.,.965)*.6+stars(r.zxy,34.,.985)*2.4; col+=bd*(pow(smoothstep(.25,.80,n1),2.)*vec3(.05,.10,.20)+pow(smoothstep(.30,.85,n2),2.4)*vec3(.34,.075,.10)+pow(smoothstep(.40,.8,n1*n2*2.),2.)*vec3(.36,.22,.09))*(.25+1.1*n3); col*=1.-bd*.6*smoothstep(.50,.68,n3*.6+n2*.4);
     { // a hole in the sky, and what is falling into it
@@ -80,7 +84,7 @@ export function bakeSkies(renderer) { // reflections and haze in every world com
   for (const k in ENV) { apply(ENV[k]); d.material = mats[k] || mat; const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cam = new THREE.CubeCamera(.1, 100, rt); cam.update(renderer, sc); cubes[k] = rt.texture; envs[k] = pm.fromCubemap(rt.texture).texture; }
 }
 export const skyCube = k => cubes[k];
-export const bolt = S.bolt.value, skyEye = S.eye, skyGaze = S.gaze.value;
+export const bolt = S.bolt.value, glim = S.glim.value, skyEye = S.eye, skyGaze = S.gaze.value;
 export function setSky(k, scene, sun, hemi) {
   const e = ENV[k]; apply(e); dome.material = mats[k] || mat; skyEye.value = 0; scene.environment = envs[k]; scene.environmentIntensity = e.envI; U.uSkyCube.value = cubes[k];
   sun.color.copy(e.sunCol); sun.intensity = e.sunI; hemi.color.copy(e.hemi[0]); hemi.groundColor.copy(e.hemi[1]); hemi.intensity = e.hemi[2];

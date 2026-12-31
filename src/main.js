@@ -16,7 +16,7 @@ const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchM
 const WHY = { drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', bitten: 'It closed over you', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 
-let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stormT = 4, stare = 0, zoom = 0; const lamps = [];
+let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stare = 0, zoom = 0; const lamps = [];
 const look = { yaw: 0, pitch: 0, behind: false }, snd = new Sound(), held = {}, inp = { f: 0, r: 0, sprint: false, hold: false }, stick = { x: 0, y: 0, run: false }; let locked = false;
 
 function setTier(t) { tier = t; const q = Q[t]; Section.prototype.volumetric = q.vol; Section.prototype.detail = q.lod; scale = Math.min(q.max, window.devicePixelRatio || 1); sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; for (const k in MAT) { const m = MAT[k]; if (m?.isMaterial && m.alphaTest > 0 && m.alphaToCoverage !== q.msaa > 0) { m.alphaToCoverage = q.msaa > 0; m.needsUpdate = true; } } resize(); }
@@ -31,7 +31,7 @@ function reflect(level) { // mirrored view for still water
 function render() {
   const b = cur.biome, q = Q[tier], e = ENV[b]; dome.position.copy(cam.position);
   { // the shadow frustum follows you, moving in whole texels so edges never crawl
-    const s = e.sun, r = v3().crossVectors(v3(0, 1, 0), s).normalize(), u = v3().crossVectors(s, r), c = v3(player.x * .6, 0, cam.position.z - 27), t = 96 / sun.shadow.mapSize.x, a = Math.round(c.dot(r) / t) * t, d = Math.round(c.dot(u) / t) * t, f = c.dot(s); c.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, d).addScaledVector(s, f); sun.target.position.copy(c); sun.position.copy(s).multiplyScalar(130).add(c); sun.target.updateMatrixWorld(); }
+    const s = cur.key || e.sun, r = v3().crossVectors(v3(0, 1, 0), s).normalize(), u = v3().crossVectors(s, r), c = v3(player.x * .6, 0, cam.position.z - 27), t = 96 / sun.shadow.mapSize.x, a = Math.round(c.dot(r) / t) * t, d = Math.round(c.dot(u) / t) * t, f = c.dot(s); c.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, d).addScaledVector(s, f); sun.target.position.copy(c); sun.position.copy(s).multiplyScalar(130).add(c); sun.target.updateMatrixWorld(); }
   cam.updateMatrixWorld(); reflection.on.value = 0; const mr = cur.def?.mirror; if (q.refl && (b === 'jungle' || mr !== undefined)) { reflection.tex.value = U.uNoise.value; reflect(mr ?? cur.med); reflection.on.value = 1; reflection.tex.value = reflRT.texture; } post.render(scene, cam, e, sun);
 }
 function lightFlames(dt) { // two real lights jump to whichever fires matter most right now
@@ -64,7 +64,7 @@ function events() {
 // ---------- looking too long at the thing on the horizon
 const gazeDir = v3(), camDir = v3();
 function gaze(dt) {
-  const id = cur.idol; let on = 0; if (id && id.on(cur.k) && state === 'play' && !player.dead) { if (id.sun) gazeDir.copy(U.uSunDir.value); else if (id.follow) gazeDir.copy(PLANET); else { if (id.track) gazeDir.copy(id.track.o.position).setY(id.track.s * 9.2); else gazeDir.set(id.x, id.y, id.z); gazeDir.sub(cam.position).normalize(); } cam.getWorldDirection(camDir); on = Math.acos(clamp(camDir.dot(gazeDir), -1, 1)) < id.r && !look.behind ? 1 : 0; }
+  let on = 0; for (const id of [].concat(cur.idol || [])) if (id.on(cur.k) && state === 'play' && !player.dead) { let r = id.r; if (id.sun) gazeDir.copy(U.uSunDir.value); else if (id.follow) gazeDir.copy(PLANET); else { if (id.at) gazeDir.copy(id.at); else gazeDir.set(id.x, id.y, id.z); gazeDir.sub(cam.position); if (id.size) r = Math.max(.09, Math.atan(id.size / gazeDir.length())); gazeDir.normalize(); } cam.getWorldDirection(camDir); if (Math.acos(clamp(camDir.dot(gazeDir), -1, 1)) < r && !look.behind) on = 1; }
   stare = clamp(stare + (on ? dt / 3.4 : -dt / 1.1)); const m = smooth(.30, 1, stare); post.fx.mad += (m - post.fx.mad) * Math.min(1, dt * 4); zoom += ((on ? smooth(0, .8, stare) : 0) - zoom) * Math.min(1, dt * 1.6);
 }
 
@@ -78,7 +78,7 @@ function step(dt) {
     const nm = !g.dead ? cur.nearMiss(g.x, g.z) : 9; if (nm < 1.3 && T - lastHit > .6) { lastHit = T; snd.whoosh(clamp(1.4 - nm)); g.shake = Math.max(g.shake, .6); }
     if (g.dead && g.deadT > 2.1) over();
   }
-  if (cur.biome === 'ocean') { stormT -= dt; bolt.w = Math.max(0, bolt.w - dt * (2.2 + 9 * Math.random())); if (stormT < 0) { stormT = 3.5 + Math.random() * 6; bolt.set((Math.random() - .5) * 1.8, .16 + Math.random() * .3, -1, 3.4); snd.thunder(); } hemi.intensity = ENV.ocean.hemi[2] * (1 + bolt.w * 1.1); }
+  cur.storm?.(dt, T, { snd, sun, hemi, opt, playing, g, yaw: look.yaw });
   events(); const gap = laser.z - g.z, dg = playing || state === 'pause' ? smooth(17, 2.5, gap) : 0, f = post.fx; laser.update(dt, g.x, g.z); g.shake = Math.max(dg * .9, g.shake - dt * 2.0); g.danger = dg;
   f.danger += (dg * (g.dead ? .4 : 1) - f.danger) * Math.min(1, dt * 6); f.speed += ((opt.mot ? g.run * g.amt * .75 + (g.fell ? .8 : 0) : 0) - f.speed) * Math.min(1, dt * 6); f.hit = Math.max(0, f.hit - dt * 1.6); flash = Math.max(0, flash - dt * (g.dead ? 1.5 : .75)); f.flash = flash * flash;
   if (g.dead && !g.felt) { g.felt = 1; if (g.dead === 'laser') { f.flashCol.setRGB(1, .30, .16); flash = 1.35; } else if (!/drown|swept|void|fell/.test(g.dead)) { f.hit = 1; g.shake = 3; if (/lightning|plasma|geyser/.test(g.dead)) { f.flashCol.setRGB(.9, .95, 1); flash = 1; } } } if (!g.dead) g.felt = 0;

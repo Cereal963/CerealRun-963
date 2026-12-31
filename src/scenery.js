@@ -1,8 +1,9 @@
 // Where the giants stand. Every world has three scales: things at your feet, ruins that tower over the path, and something that owns the horizon.
 import { THREE, U, MDL, FAR, DATA, M, Glow, m4, at, merge, asset, rng, noise, fbm, neutral, lerp, smooth, clamp, L, C, W, rockGeo } from './core.js';
 import { A, MAT } from './assets.js';
+import { tide } from './tide.js';
 import { mist, shafts, fx, splash, dust } from './fx.js';
-import { bolt, skyEye, skyGaze } from './sky.js';
+import { skyEye, skyGaze } from './sky.js';
 import { Titan, eyes, openEyes, Tentacle, Strider, flock, chain, flash } from './titans.js';
 import { mk, grp, solid, deep } from './world.js';
 import { flora } from './flora.js';
@@ -73,27 +74,6 @@ function* waste(S, sc, H, X, river, abyss, road) {
   G.add(flock(70, -30, 58, lerp(z0, z1, .5), 46, 34, 1.1, 0x0c0605, .1)); S.idol = { x: -.27 * 900, y: .31 * 900, z: z1 - .91 * 900, r: .13, on: () => true, sun: 1 };
   S.cues = [{ k: .12, type: 'call' }, { k: .5, type: 'call' }, { k: .82, type: 'call' }];
   const mm = []; for (let i = 0; i < 24; i++) mm.push([r.range(-60, 60), r.range(.5, 3), zr(0, 110), r.range(18, 36), .16]); for (let i = 0; i < 26; i++) mm.push([r.range(-300, 300), r.range(6, 60), z1 - r.range(120, 420), r.range(110, 240), .30]); for (const s of S.sets) if (deep(s.lanes[0])) for (let i = 0; i < 8; i++) mm.push([r.range(-26, 26), r.range(-14, -6), -(s.i0 + r() * s.n) * L, r.range(16, 26), .6]); G.add(mist(mm)); yield;
-}
-
-// ---------- The Black Tide
-function* tide(S, sc, H, X, river, abyss, road) {
-  const { r, zr, side, tint, quiet } = X, { z0, z1 } = S, G = S.group; MAT.spire ??= M({ roughness: .8 }, { vao: 1, tri: { wall: 'rock', top: 'moss', s: 5.5, ts: 4, lo: .6, hi: .98, wet: 1, tint: 0x6f7d80, topTint: 0x5f7a5c, bump: 1.4 }, emit: '{ float c=fract(sin(dot(floor(vec3(vW.x*.3,vW.y*.148,vW.z*.3)),vec3(12.98,78.23,37.7)))*43758.5); totalEmissiveRadiance+=vec3(.10,1.15,.62)*smoothstep(.34,.12,vK.x)*step(.52,c)*(.65+.35*sin(uTime*.7+c*40.))*2.2; }' });
-  const sp = A.spires ??= [one(MDL.spireA, MAT.spire), one(MDL.spireB, MAT.spire)], used = []; for (let i = 0; i < 200 && used.length < 13; i++) { const near = used.length < 3, x = side(near ? 46 : 95, near ? 74 : 330), z = near ? zr(20, 60) : zr(40, 380), s = near ? r.range(.55, .9) : r.range(1, 2.2); if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < 40)) continue; used.push([x, z]); sc.add(r.pick(sp), m4(x, -6 * s - r.range(0, 12), z, r.range(-.16, .16), r() * 6, r.range(-.20, .20), s, s * r.range(.9, 1.3), s), tint(.8, 1.05)); } yield;
-  { const nv = A.naveO ??= A.nave.map(g => one(g, MAT.seaRock)); for (const [k, i] of [[.27, 0], [.45, 1], [.62, 2], [.80, 0]]) { const z = quiet(k); if (z !== null) sc.add(nv[i], m4(0, -5, z, r.range(-.04, .04), r() < .5 ? 0 : Math.PI, r.range(-.05, .05), 1.02, r.range(.85, 1.1), 1.02), tint(.85, 1.05)); } }
-  const st = A.giantO ??= one(MDL.mourner, MAT.seaGiant); for (const [k, s] of [[.46, -1], [.95, 1], [.95, -1]]) { const z = lerp(z0, z1, k), sz = r.range(2.6, 3.2); sc.add(st, m4(s * (19 + 2.9 * sz), -r.range(9, 15), z, r.range(-.1, .1), -s * .5, s * r.range(-.2, .05), sz), tint(.85, 1.05)); }
-  for (let i = 0; i < 15; i++) { const x = side(34, 220), z = zr(30, 300), s = r.range(4, 11) * (Math.abs(x) > 90 ? 1.8 : 1); sc.add(r.pick(A.stack), m4(x, -3, z, 0, r() * 6, 0, s, s * r.range(.6, 1.2), s), tint(.6, .9)); } yield;
-  const wr = grp(mk(A.wreck.hull, MAT.planks, false), mk(A.wreck.sails, MAT.cloth, false)); wr.position.set(-46, -.5, lerp(z0, z1, .55)); wr.rotation.set(.20, 1.15, -.16); G.add(wr); const w2 = wr.clone(); w2.position.set(62, -5, z1 - 80); w2.rotation.set(-.3, -.5, .32); G.add(w2);
-  for (let i = 0; i < 40; i++) { const l = r.pick(S.lanes.filter(l => l.kind === 'ground')); sc.add(r.pick([A.bollard, A.crate, A.barrels]), m4(side(13.4, 14.6), 0, l.z + r.range(-.5, .5), 0, r() * 6, 0, r.range(.8, 1))); }
-  // arms of something lying on the bottom
-  const tn = []; for (const [x, k, len, R] of [[-27, .10, 46, 2.3], [31, .24, 58, 2.9], [-36, .42, 66, 3.3], [28, .62, 50, 2.4], [-29, .78, 60, 3.0], [40, .96, 78, 3.9], [-62, 1.25, 105, 5.2], [78, 1.45, 120, 6]]) { const t = new Tentacle(len, R, .22, MAT.tentacle.ocean, { nu: 40, nv: 13, cast: Math.abs(x) < 45 }); G.add(t.mesh); S.own.push(t.geo); tn.push([t, V(x, -7, lerp(z0, z1, k)), r() * 6, Math.sign(x)]); } const up = V(0, 1, 0);
-  S.actors.push((t, dt, pz) => { for (const [o, b, p, s] of tn) { if (b.z - pz > 30) { o.mesh.visible = false; continue; } o.mesh.visible = true; const d = V(-s * .16 + .18 * Math.sin(t * .31 + p), 1, .15 * Math.cos(t * .27 + p)).normalize(), k = 60 / o.len; o.pose(b, d, V(-s, 0, .35), u => k * (-.018 + .034 * Math.sin(t * .42 + p + u * 3.4) + .165 * Math.pow(u, 2.4) * (.8 + .45 * Math.sin(t * .37 + p))), u => k * .030 * Math.sin(t * .33 + p * 2 + u * 4.6)); } });
-  for (let i = 0; i < 4; i++) { const s = mk(A.shark, MAT.whale), arm = new THREE.Group(), x = side(19, 26), z = lerp(z0, z1, .12 + i * .22); s.position.y = 4.4; arm.add(s); arm.position.set(x, -4.2, z); arm.rotation.y = r() * 6; G.add(arm); const ph = r() * 9; let was = false; S.actors.push(t => { const k = (t * .30 + ph) % 3.4; s.visible = k < 1; if (k < 1) { const a = 1.9 - k * 3.8; arm.rotation.z = a; const u = Math.cos(a) * 4.4 > 2.95; if (u !== was) { was = u; splash(x - Math.sin(a) * 4.4 * Math.cos(arm.rotation.y), -.6, z + Math.sin(a) * 4.4 * Math.sin(arm.rotation.y), 1.3); } } }); } yield;
-  // the Drowned Choir. They only move when you cannot see them.
-  const E = [[.165, 10.07, 1.16, .050], [-.165, 10.07, 1.16, .050], [.10, 9.87, 1.09, .036], [-.10, 9.87, 1.09, .036], [.235, 10.24, 1.10, .030], [-.235, 10.24, 1.10, .030]], ch = [['choirA', -330, -330, 30, .62, -190, -190], ['choirB', -96, -620, 34, .12, -72, -400], ['choirC', 300, -330, 31, -.70, 165, -200]].map(([g, x, dz, s, ry, x2, dz2], i) => { const m = Titan({ color: 0x0d1212, haze: [.98, i === 1 ? .12 : .20, i === 1 ? 210 : 230], rim: i === 1 ? .12 : .15, tile: .22, bump: 1.8, bow: 1, breath: .02, breathK: .6, eyes: E, eyeCol: [1.5, 2.6, 1.9] }), o = mk(MDL[g], m, false); o.frustumCulled = false; o.scale.setScalar(s); G.add(o); return { o, m, a: V(x, -s * 1.15, z1 + dz), b: V(x2, -s * 1.15, z1 + dz2), ry, s, i, st: 0 }; }); let lit = 0, dark = 1;
-  S.idol = { x: 0, y: 330, z: z1 - 560, r: .12, on: () => true, track: ch[1] }; const place = c => { const e = smooth(0, 7, c.st + c.i * .2); c.o.position.lerpVectors(c.a, c.b, e); c.o.rotation.y = c.ry * (1 - .25 * e); }; ch.forEach(place);
-  S.actors.push((t, dt, pz, k) => { flash.value = bolt.w * .32; const on = bolt.w > .5; if (on && dark) { dark = 0; } if (!on && bolt.w < .02 && !dark) { dark = 1; lit++; for (const c of ch) { c.st = Math.max(c.st, Math.min(7, Math.min(lit * .9, k * 8 + 1))); place(c); } } for (const c of ch) { const u = c.m.uniforms; u.uEi.value += ((k > .12 + c.i * .1 ? 1.5 + .4 * Math.sin(t * .8 + c.i) : 0) - u.uEi.value) * Math.min(1, dt * .8); u.uPose.value.set(.03 + .05 * c.st, .06 * Math.sin(t * .13 + c.i * 2), 0); } });
-  S.cues = [{ k: .18, type: 'choir' }, { k: .5, type: 'choir' }, { k: .8, type: 'choir' }]; G.add(flock(80, 0, 70, z1 - 120, 90, 60, 1.6, 0x0a0e0e, .25));
-  const mm = []; for (let i = 0; i < 26; i++) mm.push([r.range(-90, 90), r.range(-.5, 2.5), zr(0, 160), r.range(20, 44), .18]); for (let i = 0; i < 26; i++) mm.push([r.range(-420, 420), r.range(0, 90), z1 - r.range(170, 520), r.range(130, 300), .26]); G.add(mist(mm)); yield;
 }
 
 // ---------- The Hollow Orbit

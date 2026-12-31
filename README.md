@@ -49,6 +49,7 @@ src/                Game code
   remains.js        The skeletons lying in The Bone Waste, and what they stop and hold
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
+  tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
   flora.js          The flowers of The Drowned Wood, and the rules for when they may attack
