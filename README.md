@@ -50,8 +50,11 @@ src/                Game code
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
+  flora.js          The flowers of The Drowned Wood, and the rules for when they may attack
+  casting.js        Aiming, throwing and flight for anything that shoots, in any world
   fx.js, post.js, audio.js
                     Particles, image effects and sound
+  wilds.js          The live ambience of The Drowned Wood
 assets/
   fonts/            Web fonts
   models/           Model data (JSON)

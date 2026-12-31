@@ -6,7 +6,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), cyl = (r1, r2, h, n = 14, ...
 export const A = {}, MAT = {};
 
 // bent card strip for fronds and blades; droop bends it over
-function strip(w, len, segs, lift, droop, foldY = .12, w0 = 1, w1 = 1) {
+export function strip(w, len, segs, lift, droop, foldY = .12, w0 = 1, w1 = 1) {
   const P = [], uv = [], I = [], N = []; let x = 0, y = 0, a = lift; const ds = len / segs;
   for (let i = 0; i <= segs; i++) { const t = i / segs, hw = w / 2 * lerp(w0, w1, t); for (const s of [-1, 0, 1]) { P.push(s * hw, y - (s ? foldY * hw : 0), -x); uv.push((s + 1) / 2, t * .985 + .008); const n = V(s * .45, 1, .15).normalize(); N.push(n.x, n.y, n.z); } x += Math.cos(a) * ds; y += Math.sin(a) * ds; a -= droop / segs * (1 + t); }
   for (let i = 0; i < segs; i++) for (let j = 0; j < 2; j++) { const q = i * 3 + j; I.push(q, q + 1, q + 3, q + 3, q + 1, q + 4); }
