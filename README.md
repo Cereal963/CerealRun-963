@@ -50,6 +50,8 @@ src/                Game code
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
   tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
+  skerries.js       The Black Tide: the sea rocks and where a hunter can sit on them
+  hunters.js        The Black Tide: the shark hunters, how they move, and their harpoons
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
   flora.js          The flowers of The Drowned Wood
