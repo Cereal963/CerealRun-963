@@ -48,6 +48,7 @@ src/                Game code
   laser.js          The wall behind you
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
+  tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
   fx.js, post.js, audio.js

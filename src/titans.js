@@ -5,23 +5,22 @@ export const flash = { value: 0 };          // lightning, 0..1
 export const watch = { value: 0 };          // how long you have been staring at something you should not
 
 // ---------- skin for distant giants. Haze is painted from the real sky behind them, so they sit miles deep in the air.
-// haze [at the feet, at the top, height]; sway [metres, from y, to y]; eyes: local positions that glow inside a cowl
+// haze [at the feet, at the top, height]; sway [metres, from y, to y]; eyes: local positions that glow inside a cowl; glowV: anything else to do to col, with head, vhead, vert and uniforms to go with it
 export function Titan(o) {
   const n = o.eyes?.length || 0;
   return new THREE.ShaderMaterial({
     side: o.side ?? THREE.FrontSide,
-    uniforms: { ...U, uFl: flash, uBody: { value: new THREE.Color(o.color ?? 0x3a3a34) }, uHz: { value: new THREE.Vector3(...(o.haze || [.9, .5, 100])) }, uRim: { value: o.rim ?? .3 }, uTile: { value: o.tile ?? .03 }, uPose: { value: new THREE.Vector3() }, uE: { value: (o.eyes || []).map(e => new THREE.Vector4(...e)) }, uEc: { value: new THREE.Color(...(o.eyeCol || [1, 1, 1])) }, uEi: { value: 0 }, uIn: { value: 1 } },
-    vertexShader: `attribute vec2 aK; varying vec3 vW,vN,vL; varying vec2 vK; uniform float uTime; uniform vec3 uPose; mat2 ro(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
+    uniforms: { ...U, uFl: flash, uBody: { value: new THREE.Color(o.color ?? 0x3a3a34) }, uHz: { value: new THREE.Vector3(...(o.haze || [.9, .5, 100])) }, uRim: { value: o.rim ?? .3 }, uTile: { value: o.tile ?? .03 }, uE: { value: (o.eyes || []).map(e => new THREE.Vector4(...e)) }, uEc: { value: new THREE.Color(...(o.eyeCol || [1, 1, 1])) }, uEi: { value: 0 }, uIn: { value: 1 }, ...(o.uniforms || {}) },
+    vertexShader: `${o.vhead || ''}attribute vec2 aK; varying vec3 vW,vN,vL; varying vec2 vK; uniform float uTime; mat2 ro(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
       void main(){ vec3 p=position,n=normal; vL=position; vK=aK; mat4 iM=modelMatrix;
       #ifdef USE_INSTANCING
       iM=modelMatrix*instanceMatrix;
       #endif
-      ${o.bow ? `{ float a=uPose.x*smoothstep(5.2,9.8,vL.y); p.yz=ro(a)*(p.yz-vec2(7.4,.1))+vec2(7.4,.1); n.yz=ro(a)*n.yz; float b=uPose.y*smoothstep(6.2,9.8,vL.y); p.xz=ro(b)*p.xz; n.xz=ro(b)*n.xz; }` : ''}
       ${o.breath ? `p+=n*${o.breath.toFixed(3)}*sin(uTime*.42+p.y*${(o.breathK ?? .03).toFixed(3)});` : ''}
       ${o.swim ? `{ float e=smoothstep(${(o.swim[3] ?? 20).toFixed(1)},${(o.swim[4] ?? -34).toFixed(1)},p.x)*.85+.15, a=p.x*${o.swim[1].toFixed(3)}+uTime*${o.swim[2].toFixed(3)}; p.z+=e*${o.swim[0].toFixed(2)}*sin(a); p.y+=e*${(o.swim[0] * .30).toFixed(2)}*sin(a*.6+1.); n.xz=ro(-e*${(o.swim[0] * o.swim[1]).toFixed(3)}*cos(a))*n.xz; }` : ''}
       ${o.sway ? `{ float k=1.-smoothstep(${o.sway[1].toFixed(1)},${o.sway[2].toFixed(1)},p.y); p.x+=k*${o.sway[0].toFixed(2)}*sin(uTime*.33+p.y*.023+p.z*.04+p.x*.02); p.z+=k*${(o.sway[0] * .7).toFixed(2)}*sin(uTime*.27+p.x*.05); }` : ''}
-      vec4 w=iM*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(iM)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vW,vN,vL; varying vec2 vK; ${COMMON} uniform float uFl,uRim,uTile,uEi,uIn; uniform vec3 uBody,uHz,uEc; uniform samplerCube uSkyCube; ${n ? `uniform vec4 uE[${n}];` : ''}
+      ${o.vert || ''}vec4 w=iM*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(iM)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec3 vW,vN,vL; varying vec2 vK; ${COMMON} uniform float uFl,uRim,uTile,uEi,uIn; uniform vec3 uBody,uHz,uEc; uniform samplerCube uSkyCube; ${n ? `uniform vec4 uE[${n}];` : ''}${o.head || ''}
       void main(){ vec3 N=normalize(vN); vec3 q=vL*uTile; vec3 bw=pow(abs(N),vec3(3.)); bw/=bw.x+bw.y+bw.z; float h=texture2D(uNoise,q.zy).g*bw.x+texture2D(uNoise,q.xz).g*bw.y+texture2D(uNoise,q.xy*vec2(1.,.45)).g*bw.z; h=h*.65+.35*(texture2D(uNoise,q.zy*4.1).g*bw.x+texture2D(uNoise,q.xy*vec2(4.1,1.9)).g*bw.z+texture2D(uNoise,q.xz*4.1).g*bw.y);
         { vec3 dx=dFdx(vW),dy=dFdy(vW); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,N),r2=cross(N,dx); float de=dot(dx,r1); vec3 g=sign(de)*(hx*r1+hy*r2); N=normalize(abs(de)*N-g*${(o.bump ?? 3).toFixed(1)}); }
         vec3 r=normalize(vW-cameraPosition); float nv=max(dot(N,-r),0.), bl=max(dot(r,uSunDir),0.); vec3 up=airColor(normalize(vec3(r.x,.25,r.z)));
