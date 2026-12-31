@@ -54,6 +54,9 @@ src/                Game code
                     Models, landmarks, giant creatures and skies
   flora.js          The flowers of The Drowned Wood
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
+  pilgrims.js, jiangshi.js, limbs.js
+                    The Crimson Ascent: the pilgrims who rise, the dead who hop, and
+                    the flesh and cloth both are made of
   casting.js        Aiming, throwing and flight for anything that shoots, in any world,
                     and the rules for when it may
   serpent.js        The Hollow Orbit: the feathered serpents, their routes and their voice
