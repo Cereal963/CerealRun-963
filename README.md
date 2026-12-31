@@ -52,8 +52,14 @@ src/                Game code
   tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
-  flora.js          The flowers of The Drowned Wood, and the rules for when they may attack
-  casting.js        Aiming, throwing and flight for anything that shoots, in any world
+  flora.js          The flowers of The Drowned Wood
+  casting.js        Aiming, throwing and flight for anything that shoots, in any world,
+                    and the rules for when it may
+  serpent.js        The Hollow Orbit: the feathered serpents, their routes and their voice
+  fleet.js          The Hollow Orbit: the ships, their attacks and the war behind them
+  relics.js         The Hollow Orbit: giant weapons and statues, and what they stop and hold
+  omens.js          The Hollow Orbit: the gravity orb, the rift and the sounds in between
+  carve.js          Turns a formula for a solid into a mesh; used for serpents and statues
   fx.js, post.js, audio.js
                     Particles, image effects and sound
   wilds.js          The live ambience of The Drowned Wood
