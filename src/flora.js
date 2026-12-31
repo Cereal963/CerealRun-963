@@ -3,7 +3,7 @@ import { THREE, U, TEX, M, Glow, m4, at, merge, asset, rng, noise, fbm, loft, le
 import { MAT, strip } from './assets.js';
 import { fx } from './fx.js';
 import { solid, deep, block } from './world.js';
-import { Volley, turn, inRange, WARN } from './casting.js';
+import { Volley, Director, safe, wall, struck, turn, inRange, WARN } from './casting.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), TAU = Math.PI * 2, one = (g, m, o = {}) => asset([{ geo: g, mat: m }], o);
 const SPORE = [1.55, .34, 3.6];   // the purple of everything that is about to be in your lungs
 
@@ -135,16 +135,8 @@ let sporeMat, haloMat; function spores(S, n) {
 }
 const puff = (x, y, z, k = 1) => { fx.add.emit(12 * k, { p: [x, y, z], spread: [.12, .12, .12], vel: [0, .7, 0], vs: [2.0, 1.6, 2.0], life: .8, size: .10, col: [2.6, .6, 6], g: -1.5, drag: 2.5 }); fx.soft.emit(7 * k, { p: [x, y, z], spread: [.2, .2, .2], vel: [0, .4, 0], vs: [.9, .7, .9], life: 1.3, size: .5, col: [1.1, .42, 1.9], g: .1, drag: 1.8, grow: 2.6 }); };
 
-// ---------- who may attack, and when. Two at most, never a spore and a bite together, and long breaths between
+// ---------- how long a bite takes. Who may attack, and when, is in casting.js
 const REAR = d => Math.max(.80, 1.05 - d * .11), LOCK = .36, HIT = .13, HOLD = .42, BACK = 1.0;
-export function safe(S, P) { const i = Math.round(-P.z / L), l = S.lane(i), n = S.lane(i + 1); return !l || !solid(l) || !!P.on || (!P.ground && !!n && !solid(n)); }   // on a bridge, a platform, or over a gap
-class Director {
-  constructor(S) { this.S = S; this.now = []; this.next = 0; this.run = 0; const s = S.s0; this.quiet = new Set(); for (const l of S.lanes) if (l.i < s + 6 || l.i > S.end - 3) this.quiet.add(l.i); }
-  calm(P) { return this.quiet.has(Math.round(-P.z / L)); }
-  free(t, kind, a, b) { this.now = this.now.filter(o => o.b > t && !o.off); return t > this.next - (kind === 'bite' ? 1.1 : 0) && this.now.length < 2 && this.now.every(o => kind === 'spore' && o.kind === 'spore' ? Math.abs(o.a - a) > .45 : a > o.b + .75 || b < o.a - .75); }
-  start(t, c, kind, a, b) { const d = this.S.d, o = { c, kind, a, b }; this.now.push(o); this.run++; this.next = t + (this.run % 3 ? lerp(2.3, .9, clamp(d / 1.8)) : lerp(6, 3.2, clamp(d / 1.8))); c.job = o; return true; }   // every third attack is followed by a longer silence
-}
-
 export function* flora(S, sc, H, { river, abyss, big }) {
   yield* flowers(); const r = rng((S.s0 * 7919 + Math.round(S.r() * 1e6)) >>> 0), list = [], d = S.d, G = S.group, used = [], { z0, z1, zR } = S;
   const lanes = S.lanes.filter(l => l.kind === 'ground' && l.i > S.s0 + 2 && l.i < S.end - 2), near = (l, k) => { const q = S.lane(l.i + k); return q && (q.kind === 'ground' || q.kind === 'hurdle'); };
@@ -171,9 +163,7 @@ export function* flora(S, sc, H, { river, abyss, big }) {
   for (const s of S.sets) if (s.type === 'gauntlet') for (let i = s.i0 - 1; i <= s.i0 + s.n; i++) dir.quiet.add(i); { const c = shuffled(lanes.filter(l => l.i > S.s0 + 8 && l.i < S.end - 7))[0]; if (c) for (let i = -2; i <= 2; i++) dir.quiet.add(c.i + i); } // one more stretch, somewhere different each time, where nothing happens
   { const b = S.sets.filter(s => s.type === 'gauntlet').map(s => [-(s.i0 - .5) * L, -(s.i0 + s.n - .5) * L]); S.eerie = z => { let k = 0; for (const [a, e] of b) k = Math.max(k, z > a ? smooth(26, 2, z - a) : z < e ? smooth(24, 1, e - z) : 1); return k; }; } // for the sounds: 1 out on the log, falling away on both sides
   S.flora = { list, dir, shooters, biters }; const speed = 13 + Math.min(5, d * 2.2);
-  const wall = s => { const v = Math.hypot(s.vx, s.vz) || 1, T = 3.4, dt = .09 / v; for (let u = .10; u < T; u += dt) { const x = s.x + s.vx * u, y = s.y + s.vy * u, z = s.z + s.vz * u; if (y < -.6) break; const i = Math.round(-z / L); for (let j = i - 1; j <= i + 1; j++) { const l = S.lane(j); if (!l) continue; for (const p of l.posts) if (y < p.h + .1 && Math.hypot(p.x - x, p.z - z) < lerp(p.r, p.r1 ?? p.r, clamp(y / p.h)) + .12 && Math.hypot(p.x - s.from.x, p.z - s.from.z) > 1.3) return u; for (const w of l.walls) if (y < w.h + .08 && x > w.x0 - .1 && x < w.x1 + .1 && z > w.z0 - .1 && z < w.z1 + .1) return u; } } return 99; };
-  const struck = (s, x, y, z) => { for (const g of S.sets) if (g.blades) for (const b of g.blades) if (Math.abs(b.z - z) < 1.05 && Math.abs(b.x - x) < b.hw + .1 && Math.abs(y - b.y - 1.1) < 1.1) return true; const l = S.lane(Math.round(-z / L)); if (l?.kind === 'traffic') for (const p of l.items) if (p.o.visible && Math.abs(p.x - x) < p.hw && Math.abs(l.z - z) < p.hd && y < p.h) return true; return false; };
-  const vol = new Volley(S, { n: 12, cause: 'spores', warn: 'swell', loose: 'spew', speed, count: c => d < .3 ? 1 + (c.ph > 3 ? 1 : 0) : d < 1 ? 2 : 2 + (c.ph > 3 ? 1 : 0), stop: wall, struck, keep: () => !safe(S, S.pl) && !S.pl.dead,
+  const vol = new Volley(S, { n: 12, cause: 'spores', warn: 'swell', loose: 'spew', speed, count: c => d < .3 ? 1 + (c.ph > 3 ? 1 : 0) : d < 1 ? 2 : 2 + (c.ph > 3 ? 1 : 0), stop: wall(S), struck: struck(S), keep: () => !safe(S, S.pl) && !S.pl.dead,
     may(c, t) { const P = S.pl, l = S.lane(Math.round(-P.z / L)); if (safe(S, P) || dir.calm(P) || !l || (l.kind !== 'ground' && l.kind !== 'hurdle') || biters.some(o => o.state === 0 && P.z - o.z > 1 && P.z - o.z < 13 && Math.abs(P.x - o.x) < o.k.reach * o.s + 1)) return false; const far = Math.hypot(P.x - c.x, P.z - c.z), n = c.num, a = t + WARN + Math.max(.1, (far - 6) / (speed + 6)), b = t + WARN + n * .19 + far / speed + .35; return dir.free(t, 'spore', a, b) && dir.start(t, c, 'spore', a, b); } });
   // a bite: lift and gape, fix on a spot, take it, let go. After the spot is fixed there is time to be somewhere else
   const at0 = V(0, 0, 0), at1 = V(0, 0, 0), look = V(0, 0, 0), R = REAR(d);

@@ -2,9 +2,13 @@
 import { THREE, U, MDL, FAR, DATA, M, Glow, m4, at, merge, asset, rng, noise, fbm, neutral, lerp, smooth, clamp, L, C, W, rockGeo } from './core.js';
 import { A, MAT } from './assets.js';
 import { tide } from './tide.js';
+import { litter, colossi } from './relics.js';
+import { ways, serpents } from './serpent.js';
+import { fleet, crushWay } from './fleet.js';
+import { orb, rift, ear } from './omens.js';
 import { mist, shafts, fx, splash, dust } from './fx.js';
 import { skyEye, skyGaze } from './sky.js';
-import { Titan, eyes, openEyes, Tentacle, Strider, flock, chain, flash } from './titans.js';
+import { Titan, eyes, openEyes, Strider, flock, chain, flash } from './titans.js';
 import { mk, grp, solid, deep } from './world.js';
 import { flora } from './flora.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), one = (g, m, o = {}) => asset([{ geo: g, mat: m }], o);
@@ -79,22 +83,25 @@ function* waste(S, sc, H, X, river, abyss, road) {
 // ---------- The Hollow Orbit
 function* orbit(S, sc, H, X) {
   const { r, zr, side, tint, quiet } = X, { z0, z1 } = S, G = S.group; MAT.holy ??= M({ roughness: .9 }, { vao: 1, tri: { wall: 'regolith', s: 7, tint: 0x908e92, bump: 1.2 }, emit: '{ float c=fract(sin(dot(floor(vW.xy*vec2(.12,.09)),vec2(12.98,78.23)))*43758.5); totalEmissiveRadiance+=vec3(1.5,.66,.20)*smoothstep(.36,.10,vK.x)*(.35+.65*step(.3,c))*(.75+.25*sin(uTime*1.3+c*40.))*2.0; }' });
+  const W = ways(S, [crushWay(S)]), wide = [10, 7, 8, 18], keep = S.keep = [], clear = (x, y, z, d) => W.every((w, i) => w.near(x, y, z) > wide[i] + d) && keep.every(k => Math.hypot(k[0] - x, k[1] - y, k[2] - z) > k[3] + d), adrift = (x, y, z, d) => keep.every(k => Math.hypot(k[0] - x, k[1] - y, k[2] - z) > k[3] + d); S.columns = [];   // the serpents choose their way first; everything adrift keeps off it
   // a cathedral, torn up by the roots
   const ca = mk(MDL.cathedral, MAT.holy); ca.position.set(26, -16, z1 - 128); ca.rotation.set(.03, -.16, .05); ca.scale.setScalar(1.25); G.add(ca); const c2 = mk(MDL.cathedral, MAT.holy, false); c2.position.set(170, 60, z1 - 420); c2.rotation.set(.5, -.9, 1.1); c2.scale.setScalar(1.3); G.add(c2); S.actors.push(t => { ca.position.y = -16 + 1.6 * Math.sin(t * .11); ca.rotation.z = .05 + .01 * Math.sin(t * .07); c2.rotation.y = -.9 + t * .004; });
-  { const nv = A.naveS ??= A.nave.map(g => one(neutral(g), MAT.voidV)); for (const [k, i] of [[.20, 0], [.34, 1], [.48, 0], [.62, 2], [.76, 0], [.90, 1]]) { const z = quiet(k, 0); if (z !== null) sc.add(nv[i], m4(0, -.4, z, 0, r() < .5 ? 0 : Math.PI, r.range(-.015, .015), 1.02, r.range(.95, 1.12), 1.02), tint(.85, 1.05)); } }
+  { const nv = A.naveS ??= A.nave.map(g => one(neutral(g), MAT.voidV)); for (const [k, i] of [[.20, 0], [.34, 1], [.48, 0], [.62, 2], [.76, 0], [.90, 1]]) { const z = quiet(k, 0); if (z !== null) { sc.add(nv[i], m4(0, -.4, z, 0, r() < .5 ? 0 : Math.PI, r.range(-.015, .015), 1.02, r.range(.95, 1.12), 1.02), tint(.85, 1.05)); S.columns.push(z); } } }
+  // hands that have found the edge of the floor
+  const hd = []; for (const [k, s] of [[.2, 1], [.42, -1], [.66, 1], [.86, -1]]) { const z = quiet(k, 1); if (z === null) continue; const o = mk(MDL.handGrip, MAT.pale), sc2 = r.range(1.35, 1.7); o.scale.setScalar(sc2); o.rotation.set(0, -s * Math.PI / 2, s * .10, 'YXZ'); o.position.set(s * (17.6 + 1.2 * sc2), -4.0 * sc2, z); G.add(o); hd.push([o, -4.0 * sc2, s, r() * 6, z]); keep.push([s * 20, 2, z, 7]); } S.actors.push((t, dt, pz) => { for (const [o, y, s, p, z] of hd) { const n = smooth(34, 12, Math.abs(pz - z)); o.position.y = y - 3.2 * (1 - n) + .12 * Math.sin(t * 1.9 + p) * n; } });
+  // the larger statues, the orb and the rift: beside the path or above it, away from the traps and well short of the gate
+  yield* colossi(S, sc, X, clear, keep);
+  { const spot = (a, b, d) => { let m = null; for (let i = 0; i < 90; i++) { const s = r.sign(), x = s * r.range(24, 33), y = r.range(11, 27), z = lerp(z0, z1, r.range(a, b)); if (S.lanes.some(l => l.kind === 'slam' && l.s === s && Math.abs(l.z - z) < 9) || !clear(x, y, z, d) || (S.orb && s * S.orb.x > 0)) continue; const q = Math.abs(x) + Math.abs(y - 17) * .8; if (!m || q < m[3]) m = [x, y, z, q]; } if (m) keep.push([m[0], m[1], m[2], d + 1]); return m; }; let m = spot(.40, .66, 8.5); if (m) S.orb = orb(S, r, m[0], m[1], m[2], 2.7); yield; m = spot(.16, .42, 8); if (m) S.rift = rift(S, r, m[0], m[1] + 2, m[2], 15); yield; }
   // rock still clinging to the underside of the floor
   for (let i = S.s0 - 4; i <= S.end + 1; i++) { const l = S.lane(i); if (l && !solid(l)) continue; for (let q = 0; q < 6; q++) sc.add(r.pick(A.freeRock), m4(-15 + q * 6 + r.range(-1, 1), -2.2 - r() * 1.6, -i * L, r() * 6, r() * 6, 0, r.range(2.6, 3.8), r.range(1.6, 3.2), r.range(2.0, 2.9)), tint(.6, .9)); } yield;
-  for (let i = 0; i < 250; i++) { const a = r() * 6.28, d = 19 + 150 * r() * r(), x = Math.cos(a) * d, y = Math.sin(a) * d * .7, z = zr(30, 260); if (Math.abs(y) < 14 && Math.abs(x) < 36) continue; const s = r.range(.4, 2.6) * (d > 50 ? 3 : 1); sc.add(r.pick(A.freeRock), m4(x, y, z, r() * 6, r() * 6, r() * 6, s, s * r.range(.6, 1), s), tint(.6, 1.05)); }
-  // saints and coffins adrift
-  const dr = []; for (let i = 0; i < 9; i++) { const k = i % 3, o = mk(k ? MDL.mourner : MDL.coffin, MAT.voidObj, false), s = k ? r.range(1.2, 3.4) : r.range(1, 2); o.position.set(side(28, 85), r.range(-18, 42), zr(10, 130)); o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar(s); G.add(o); dr.push([o, r.range(-.05, .05), r.range(-.04, .04)]); } S.actors.push((t, dt) => { for (const [o, a, b] of dr) { o.rotation.x += a * dt; o.rotation.y += b * dt; } });
-  // hands that have found the edge of the floor
-  const hd = []; for (const [k, s] of [[.2, 1], [.42, -1], [.66, 1], [.86, -1]]) { const z = quiet(k, 1); if (z === null) continue; const o = mk(MDL.handGrip, MAT.pale), sc2 = r.range(1.35, 1.7); o.scale.setScalar(sc2); o.rotation.set(0, -s * Math.PI / 2, s * .10, 'YXZ'); o.position.set(s * (17.6 + 1.2 * sc2), -4.0 * sc2, z); G.add(o); hd.push([o, -4.0 * sc2, s, r() * 6, z]); } S.actors.push((t, dt, pz) => { for (const [o, y, s, p, z] of hd) { const n = smooth(34, 12, Math.abs(pz - z)); o.position.y = y - 3.2 * (1 - n) + .12 * Math.sin(t * 1.9 + p) * n; } });
+  for (let i = 0; i < 250; i++) { const a = r() * 6.28, d = 19 + 150 * r() * r(), x = Math.cos(a) * d, y = Math.sin(a) * d * .7, z = zr(30, 260); if (Math.abs(y) < 14 && Math.abs(x) < 36) continue; const s = r.range(.4, 2.6) * (d > 50 ? 3 : 1); if (!clear(x, y, z, s)) continue; if (Math.hypot(x, y * .8) < 95) keep.push([x, y, z, s * 1.3]); sc.add(r.pick(A.freeRock), m4(x, y, z, r() * 6, r() * 6, r() * 6, s, s * r.range(.6, 1), s), tint(.6, 1.05)); }
+  // coffins adrift, and what the others lost: heads, shoulders, half a wing
+  const dr = [], lost = A.lost ??= ['knight', 'astronomer', 'guardian'].flatMap(n => [1, 2].map(i => A.saints[n].near[i].clone().center())); for (let i = 0; i < 11; i++) { const k = i % 4, s = k ? r.range(1.6, 5) : r.range(1, 2); let x, y, z, n = 0; do { x = side(27, 80); y = r.range(-18, 44); z = zr(10, 130); } while (!clear(x, y, z, 2 + s) && n++ < 30); if (n > 30) continue; keep.push([x, y, z, 1.6 * s]); const o = mk(k ? r.pick(lost) : MDL.coffin, MAT.voidObj, false); o.position.set(x, y, z); o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar(s); G.add(o); dr.push([o, r.range(-.05, .05), r.range(-.04, .04)]); } S.actors.push((t, dt) => { for (const [o, a, b] of dr) { o.rotation.x += a * dt; o.rotation.y += b * dt; } });
   // tethers down to it
   G.add(chain([V(8, -58, z1 - 128), V(-330, -190, z1 - 560)], 15, MAT.iron, .10), chain([V(44, -50, z1 - 134), V(-240, -260, z1 - 620)], 15, MAT.iron, .12), chain([V(-150, 34, z0 - 20), V(120, 120, z1 - 210)], 9, MAT.iron, .22, true), chain([V(130, -20, z0 - 40), V(38, 70, z1 - 124)], 7, MAT.iron, .3)); yield;
-  // and what has already climbed up
-  const tn = []; for (const [x, y, dz, len, R, sx] of [[-120, -150, -60, 300, 15, 1], [-40, -190, -210, 340, 18, 1], [150, -170, -150, 330, 15, -1], [-210, -120, -260, 330, 17, 1], [85, -130, 40, 210, 9, -1], [-78, -110, 90, 190, 8, 1]]) { const o = new Tentacle(len, R, .7, MAT.tentacle.space, { nu: 54, nv: 16, cast: false }); G.add(o.mesh); S.own.push(o.geo); tn.push([o, V(x, y, z1 + dz), r() * 6, sx]); }
-  S.actors.push((t, dt, pz, k) => { for (const [o, b, p, s] of tn) { const q = 300 / o.len, wake = smooth(.15, .6, k); o.pose(b, V(-.10 * s + .10 * Math.sin(t * .09 + p), 1, .12 + .10 * Math.cos(t * .08 + p)).normalize(), V(s, 0, .5), u => q * (-.0030 + .0052 * Math.sin(t * .12 + p + u * 3.6) + .036 * Math.pow(u, 2.3) * (.75 + .5 * Math.sin(t * .10 + p)) * (.7 + .5 * wake)), u => q * .0058 * Math.sin(t * .10 + p * 2 + u * 4.8)); } });
+  yield* litter(S, sc, X);
+  yield* serpents(S, W, X); yield* fleet(S, X, W, adrift);
   G.add(flock(70, 30, 40, z1 - 125, 95, 70, 3.2, 0x1a1730, 0)); let woke = 0; S.idol = { x: 0, y: 0, z: 0, r: .26, on: k => k > .26, follow: 1 };
   S.actors.push((t, dt, pz, k) => { const w = smooth(.17, .40, k), bl = Math.pow(Math.max(0, Math.sin(t * .21)), 90); skyEye.value += ((w * (1 - bl * .96)) - skyEye.value) * Math.min(1, dt * (bl > .1 ? 7 : .9)); if (k > .17 && !woke) { woke = 1; S.events.push({ type: 'awake', x: 0, z: pz }); } const g = .16 * (1 - w); skyGaze.set(.10 + g * Math.sin(t * .5) + .03 * Math.sin(t * 1.9) * (Math.sin(t * .77) > .6 ? 1 : 0), -.05 + g * Math.cos(t * .37)); });
-  S.cues = [{ k: .05, type: 'call' }, { k: .6, type: 'call' }, { k: .85, type: 'call' }]; yield;
+  S.cues = [{ k: .05, type: 'call' }, { k: .6, type: 'call' }, { k: .85, type: 'call' }]; S.storm = ear(S); yield;
 }
