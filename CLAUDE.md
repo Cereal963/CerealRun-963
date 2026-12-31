@@ -1,0 +1,32 @@
+# Oblivion Line
+
+First-person browser runner in Three.js: run, sprint and jump through eight worlds while a laser wall erases everything behind you. No build step, no CDN.
+
+**This repo is the main copy. Make changes here.** `README.md` has the code layout, `tools/README.md` the test tools.
+
+## What the owner wants
+- The highest visual quality possible (the reference was Battlefront), with the focus on POV and what you see while running.
+- Environments that make the player feel small and insignificant; Lovecraftian, otherworldly backgrounds.
+- Dark Souls-inspired obstacles and varied things to jump on.
+- Original creatures and designs: inspired by things, never copied. No named characters from *Dao of the Bizarre Immortal*, no Tron light cycles, discs or logos. Writing on talismans is invented strokes.
+- The Temple Below: running only, no swimming. The Endless Loom: slow motion only, no strobing.
+
+## Adding a world
+1. Write `src/<name>.js` in the shape of `src/grid.js` (the newest example).
+2. Import it in `src/world.js` and add it to `DEF`. The play order and menu follow from that.
+3. Sculpt its models in `tools/sculpt/<name>.py`, add them to `PACK` in `lod.py`, and run `lod.py`.
+
+## Before merging
+Run `tools/bot.py` and `tools/live.py` on the worlds you touched, and look at captures from `tools/scenes.py`.
+
+## Lessons
+- Release per-segment geometry: push it to `S.own`, or give a platform `own: n` for its first n children. Cache shared shapes.
+- In worlds with a mirror floor, swap the reflection texture out before the mirror pass.
+- Heavy crowds need mid and far copies through `lod.py`.
+- Worlds download on demand; Run is disabled while one downloads.
+
+## Open
+- Not yet checked: speed on a real graphics card or phone, sound by ear, difficulty from real play.
+
+## Playable copy
+https://claude.ai/artifact/JyAzQNZmU83KHh4Cxxng9q (public) held the same game on 30 Dec 2026. Update it only when the owner asks. It uses older folder names: `js/ mdl/ tex/ font/ lib/` for `src/ assets/models/ assets/textures/ assets/fonts/ vendor/three/`. Only `index.html` and `src/core.js` contain those paths.

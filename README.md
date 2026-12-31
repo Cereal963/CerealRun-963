@@ -57,6 +57,7 @@ assets/
   models/           Model data (JSON)
   textures/         Surface textures and foliage
 vendor/three/       Three.js r180
+tools/              Test tools and model sources (see tools/README.md)
 ```
 
 ## Credits
