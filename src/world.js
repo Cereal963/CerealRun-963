@@ -11,6 +11,7 @@ import { heaven } from './heaven.js';
 import { sunken } from './sunken.js';
 import { loom } from './loom.js';
 import { grid } from './grid.js';
+import { remains, lay } from './remains.js';
 
 // The later worlds each live in a file of their own and plug in here. What a world does not define falls back to the common parts below.
 export const DEF = { heaven, sunken, loom, grid };
@@ -221,7 +222,8 @@ export class Section {
     if (biome === 'ocean' || biome === 'space') for (let i = this.s0 - BACK; i < this.end + 2; i++) { const l = this.lane(i); if (l && !solid(l)) continue; const w = 15.5 + r() * 3; if (biome === 'ocean') { const m = mk(own(A.deck(i * 7 + 3, w)), MAT.planks); m.position.z = -i * L; G.add(m); } else { let x = -w; while (x < w) { const s = r.range(2.2, 2.9); sc.add(r.pick(A.flags ??= [0, 1, 2].map(k => asset([{ geo: FAR['slab' + k], mat: MAT.voidGiant }]))), m4(x + s / 2, -.03 + r.range(-.03, .02), -i * L, r.range(-.008, .008), r() < .5 ? 0 : Math.PI, r.range(-.012, .012), s / 2.42, r.range(1.0, 1.7), 1.0)); x += s; } } yield; }
     if (this.def) yield* this.def.ground(this, sc, { own, river, abyss, road, r, z0, z1 }); Hf = this.H || Hf;
     // ----- things standing in the way
-    const BL = this.def?.blocks || { jungle: ['statue', 'graveJ', 'rock', 'rock', 'stump', 'column', 'brazier'], desert: ['statue', 'graveD', 'pillar', 'sandrock', 'brazier', 'graveD'], ocean: ['crate', 'barrels', 'bollard', 'brazier', 'statue'], space: ['statue', 'graveS', 'graveS', 'brazier', 'columnS'] }[biome], LP = this.def?.lamp || 'brazier';
+    if (biome === 'desert') yield* remains();
+    const BL = this.def?.blocks || { jungle: ['statue', 'graveJ', 'rock', 'rock', 'stump', 'column', 'brazier'], desert: ['statue', 'remains', 'pillar', 'sandrock', 'brazier', 'remains'], ocean: ['crate', 'barrels', 'bollard', 'brazier', 'statue'], space: ['statue', 'graveS', 'graveS', 'brazier', 'columnS'] }[biome], LP = this.def?.lamp || 'brazier';
     for (const l of lanes) for (const x of l.blocked) this.prop(sc, r.pick(BL), x, l.z + r.range(-.25, .25), l, r, col(.8, 1.1));
     for (const x of [-5.4, 5.4]) this.prop(sc, LP, x, z0 - L * .9, lanes[0], r); for (const x of [-8.6, 8.6]) this.prop(sc, LP, x, z1 + L * .9, lanes[SEC - 1], r);
     // ----- movers and traps
@@ -245,6 +247,7 @@ export class Section {
     else if (k[0] === 'g' && k.startsWith('grave')) { const c = k[5], m = { J: MAT.graveJ ??= M({ roughness: 1 }, { vao: 1, tri: { wall: 'rock', top: 'moss', s: 1.4, ts: 1.3, lo: .3, hi: .8, wet: 1, tint: 0xa3aca0, topTint: 0xa6bf7c, bump: 1.3 } }), D: MAT.carvedV, S: MAT.voidV }[c], as = (A['grv' + c] ??= A.graves.map(g => asset([{ geo: g, mat: m }]))); for (let i = 0; i < 3; i++) { const gx = x + (i - 1) * 1.25 + r.range(-.12, .12), gz = z + r.range(-.4, .4); sc.add(r.pick(as), m4(gx, gy, gz, r.range(-.10, .10), r.range(-.3, .3), r.range(-.12, .12), r.range(.85, 1.15)), tint); if (l) l.posts.push({ x: gx, z: gz, r: .52, h: 1.5 }); } if (r() < .5) sc.add(A.sword ??= asset([{ geo: A.stuckSword, mat: MAT.iron }], { maxDist: 70 }), m4(x + .6, gy, z + .9, r.range(-.2, .2), r() * 6, r.range(-.2, .2), 1.15)); }
     else if (k === 'brazier') { add(A.brazier, gy, 1.15, .50, 1.5); this.flamePts.push([x, gy + 1.36, z, .95]); if (r() < .6) { const cx = x + r.range(.8, 1.1) * r.sign(); sc.add(A.candles, m4(cx, gy, z + .3)); for (const [a, h, c] of A.candlePts.slice(0, 5)) this.flamePts.push([cx + a, gy + h, z + .3 + c, .13]); } }
     else if (k === 'rock' || k === 'sandrock') { const s = r.range(1.0, 1.35); add(r.pick(k === 'rock' ? A.rock : A.sandrock), .3, s, s * .98, s * .75 + .3); }
+    else if (k === 'remains') lay(this, sc, x, z, l, r);
     else if (k === 'columnS') add(A.pilS ??= asset([{ geo: A.pillar.parts[0].geo, mat: MAT.voidV }]), 0, 1, .85, 3);
     else { const a = { stump: A.stump, column: A.column, pillar: A.pillar, crate: A.crate, barrels: A.barrels, bollard: A.bollard }[k]; add(a, 0, 1, k === 'bollard' ? .6 : 1.0, k === 'bollard' ? 1.2 : k === 'crate' ? 2 : 3); }
   }
@@ -260,7 +263,7 @@ export class Section {
   }
   // ---------- collision queries
   floor(x, z, y, m = .16) { // highest surface at or just below y
-    const i = Math.round(-z / L); let best = null; for (let j = i - 1; j <= i + 1; j++) { const l = this.lane(j); if (l) for (const b of l.boxes) if (!b.gone && b.top <= y && Math.abs(b.x - x) <= b.hw + m && Math.abs(b.z - z) <= b.hd + m && (!best || b.top > best.y)) best = { y: b.top, b: b.lane ? b : null }; }
+    const i = Math.round(-z / L); let best = null; for (let j = i - 1; j <= i + 1; j++) { const l = this.lane(j); if (l) for (const b of l.boxes) if (!b.gone && b.top <= y && Math.abs(b.x - x) <= b.hw + m && Math.abs(b.z - z) <= b.hd + m && (!b.disc || Math.hypot(b.x - x, b.z - z) <= b.disc + m) && (!best || b.top > best.y)) best = { y: b.top, b: b.lane ? b : null }; }
     let g = -99; if (this.H) g = this.H(x, z); else { const l = this.lane(i); if ((!l || solid(l)) && Math.abs(x) < 15.8) g = 0; } if (g > this.med - .7 && g <= y && (!best || g > best.y)) best = { y: g, b: null }; return best;
   }
   push(p, rad, y) { // slide p out of anything solid

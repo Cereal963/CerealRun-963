@@ -46,6 +46,7 @@ src/                Game code
   world.js          Builds each world and runs everything that moves in it
   player.js         First-person movement
   laser.js          The wall behind you
+  remains.js        The skeletons lying in The Bone Waste, and what they stop and hold
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
   assets.js, scenery.js, titans.js, sky.js
