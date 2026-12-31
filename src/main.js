@@ -15,6 +15,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivi
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
 const WHY = { drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', bitten: 'It closed over you', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', gunned: 'Shot from the dark', sandshot: 'Scoured to the bone', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
+WHY.harpooned = 'Taken on the line';
 
 let renderer, post, scene, cam, sun, hemi, laser, player, cur, next, pending, state = 'load', T = 0, runT = 0, tier = 'high', scale = 1, best = store.get('bestm', 0), count = 0, startB = 0, seed = (Math.random() * 1e6) | 0, flash = 0, lastHit = 0, stare = 0, zoom = 0; const lamps = [];
 const look = { yaw: 0, pitch: 0, behind: false }, snd = new Sound(), held = {}, inp = { f: 0, r: 0, sprint: false, hold: false }, stick = { x: 0, y: 0, run: false }; let locked = false;
@@ -53,6 +54,7 @@ function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k 
 const EV = { blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4], swell: [40, 0], spew: [40, .12], rear: [24, .2], bite: [22, 1.3], shipIn: [60, .25], shipOut: [60, 0], gunUp: [62, 0], gunFire: [62, .25], zip: [7, .5], scorch: [22, .7], scRear: [54, 0], scSpit: [54, .25], scBy: [7, .45], scLand: [22, .6], scBurst: [46, .9], scClick: [26, 0], scSnap: [28, 0], ceRun: [40, 0], ceScrape: [40, 0], cePour: [38, .3] };
 const LOUD = new Set(['windup', 'slam', 'draw', 'rumble', 'jet', 'thud', 'blade', 'swell', 'rear']);   // sounds that mean something is about to hurt
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
+Object.assign(EV, { shUpArm: [50, 0], shThrow: [50, .2], shBy: [6, .5], shStick: [24, .8], shWet: [26, 0], shReel: [26, 0], shDive: [46, 0], shUp: [46, 0] }); LOUD.add('shUpArm');   // the hunters of The Black Tide
 function events() {
   const g = player; for (const e of cur.events) {
     const dx = e.x - g.x, dz = e.z - g.z, d = Math.hypot(dx, dz), y = look.yaw, pan = clamp((dx * Math.cos(y) - dz * Math.sin(y)) / (d + 3), -.9, .9);
