@@ -67,7 +67,7 @@ function* waste(S, sc, H, X, river, abyss, road) {
   const hn = A.handsD ??= one(MDL.handReach, MAT.mummy); for (const [x, k, s, ry] of [[-33, .10, 3.0, .7], [38, .66, 3.7, -.8], [-52, .86, 4.6, .55], [74, 1.12, 5.2, -.5]]) { const z = lerp(z0, z1, k); (S.rocks ??= []).push([x, z, s * 1.6]); sc.add(hn, m4(x, H(x, z) - 1.5 * s * .4, z, r.range(-.12, .12), ry, -Math.sign(x) * -.12, s), tint(.9, 1.05)); } yield;
   nests(S, r, wet); const clearOf = (x, z, d = 0) => S.nests.every(o => o.hang || Math.hypot(x - o.x, z - o.z) > o.r + d);   // the living choose their places first
   yield* looming(S, r, [-(a + .5) * L, -(a + (n - 1) * 3 + .5) * L]);   // what used to stand along here does not stand any more
-  burrows(S); const trod = (x, z, d) => S.walks.some(q => Math.hypot(q[0] - x, q[1] - z) < d);
+  burrows(S, wet); const trod = (x, z, d) => S.walks.some(q => Math.hypot(q[0] - x, q[1] - z) < d);
   // a graveyard of swords no one could have lifted
   const sw = A.swordsD ??= one(A.colossusSword, MAT.iron); for (let i = 0; i < 13; i++) { const x = side(24, 105), z = zr(30, 170), s = r.range(.55, 1.5); if (wet(z) || trod(x, z, 3.5)) continue; sc.add(sw, m4(x, H(x, z) + 17 * s, z, r.range(-.22, .22), r() * 6, -Math.PI / 2 + r.range(-.22, .22), s)); }
   for (let i = 0; i < 9; i++) { const an = r.range(-1.2, 1.2), d = r.range(260, 430), x = Math.sin(an) * d, z = z1 - Math.cos(an) * d * .7 + 30; if (Math.abs(x) < 90) continue; const h = r.range(36, 90), w = r.range(24, 52); sc.add(r.pick(A.mesa), new THREE.Matrix4().compose(V(x, h * .42, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6, 0)), V(w, h, w))); } yield;
@@ -81,7 +81,7 @@ function* waste(S, sc, H, X, river, abyss, road) {
   // three of them are still walking
   const tm = () => Titan({ color: 0x2a1a16, haze: [.90, .50, 230], rim: .40, tile: .02, bump: 6 }), lm = Titan({ color: 0x261714, haze: [.94, .55, 230], rim: .35, tile: 1.4, bump: 4 }); const w = [[-330, z1 - 260, 1.42, 205, 1.75, 8.5], [420, z1 - 470, -1.75, 250, 2.2, 9], [170, z1 - 640, 2.6, 230, 2.0, 8]].map(([x, z, ry, Hh, s, v]) => new Strider(tm(), lm, { x, z, ry, H: Hh, s, v })); w.forEach(o => G.add(o.group)); X.clock((t, dt) => w.forEach((o, i) => o.update(t + i * 3, (x, z) => { if (dt) { S.events.push({ type: 'step', x, z, far: Math.hypot(x, z - z1) }); fx.soft.emit(10, { p: [x, 4, z], spread: [16, 2, 16], vel: [0, 5, 0], vs: [9, 5, 9], life: 4, size: 26, col: [1.0, .5, .28], g: -1, drag: .6, grow: 2.4 }); } })));
   G.add(flock(70, -30, 58, lerp(z0, z1, .5), 46, 34, 1.1, 0x0c0605, .1)); S.idol = { x: -.27 * 900, y: .31 * 900, z: z1 - .91 * 900, r: .13, on: () => true, sun: 1 };
-  yield* scorpions(S, X); yield* crawlers(S, X, wet);
+  yield* scorpions(S, X); yield* crawlers(S);
   S.cues = [{ k: .12, type: 'call' }, { k: .5, type: 'call' }, { k: .82, type: 'call' }];
   const mm = []; for (let i = 0; i < 24; i++) mm.push([r.range(-60, 60), r.range(.5, 3), zr(0, 110), r.range(18, 36), .16]); for (let i = 0; i < 26; i++) mm.push([r.range(-300, 300), r.range(6, 60), z1 - r.range(120, 420), r.range(110, 240), .30]); for (const s of S.sets) if (deep(s.lanes[0])) for (let i = 0; i < 8; i++) mm.push([r.range(-26, 26), r.range(-14, -6), -(s.i0 + r() * s.n) * L, r.range(16, 26), .6]); G.add(mist(mm)); yield;
 }
