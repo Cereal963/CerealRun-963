@@ -192,7 +192,7 @@ const SET = {
 // ---------- section
 export class Section {
   constructor(biome, s0, d, seed) {
-    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.end = s0 + SEC; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = plan(biome, s0, d, this.r); this.lanes = p.out; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
+    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.seed = seed; this.end = s0 + SEC; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = plan(biome, s0, d, this.r); this.lanes = p.out; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
     this.z0 = -s0 * L; this.z1 = -this.end * L; this.gateZ = -(this.end - .5) * L - (biome === 'desert' ? 7 : this.def?.gateBack ?? 3); for (const l of this.lanes) l.z = -l.i * L; if (biome === 'ocean') this.prop = deckProp; if (biome === 'space') this.prop = orbitProp; this.job = this.build();
   }
   lane(i) { return this.lanes[i - this.s0]; }
