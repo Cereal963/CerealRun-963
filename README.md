@@ -62,6 +62,8 @@ src/                Game code
   pilgrims.js, jiangshi.js, limbs.js
                     The Crimson Ascent: the pilgrims who rise, the dead who hop, and
                     the flesh and cloth both are made of
+  watch.js          The Dead Signal: the cameras, hung drones and guns behind the windows,
+                    and the corrupted data they fire
   casting.js        Aiming, throwing and flight for anything that shoots, in any world,
                     and the rules for when it may
   serpent.js        The Hollow Orbit: the feathered serpents, their routes and their voice
