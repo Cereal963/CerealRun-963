@@ -16,7 +16,7 @@ export class Way {
   at(s, p, t, n) { const u = ((s / this.len) % 1 + 1) % 1 * NS, i = Math.floor(u) % NS, j = (i + 1) % NS, f = u - Math.floor(u); p.lerpVectors(this.P[i], this.P[j], f); t?.lerpVectors(this.T[i], this.T[j], f).normalize(); n?.lerpVectors(this.N[i], this.N[j], f).normalize(); return p; }
   near(x, y, z, a = 0, b = this.len) { let m = 1e9; for (let s = a; s < b; s += 3) { const q = this.P[Math.floor(((s / this.len) % 1 + 1) % 1 * NS)], d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); }   // how close it comes, between two places along it
 }
-const chart = ways => { const D = new Float32Array(NS * 4 * 3 * ways.length); ways.forEach((w, k) => [w.P, w.N, w.T].forEach((a, j) => a.forEach((v, i) => v.toArray(D, ((k * 3 + j) * NS + i) * 4)))); const t = new THREE.DataTexture(D, NS, 3 * ways.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+export const chart = ways => { const D = new Float32Array(NS * 4 * 3 * ways.length); ways.forEach((w, k) => [w.P, w.N, w.T].forEach((a, j) => a.forEach((v, i) => v.toArray(D, ((k * 3 + j) * NS + i) * 4)))); const t = new THREE.DataTexture(D, NS, 3 * ways.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 
 // ---------- how they look. All of it is painted by number: a is how far down the body, 0 at the neck and 1 at the end of the tail
 const WAY = `uniform highp sampler2D uP; uniform float uRow,uWay,uHead,uL,uR,uTime;

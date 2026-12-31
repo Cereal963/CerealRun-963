@@ -5,7 +5,7 @@ import { solid } from './world.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), curve = pts => { const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'); return (t, o) => c.getPoint(t, o); }, bump = (t, c, w) => Math.exp(-Math.pow((t - c) / w, 2)), swell = (t, a, b, p) => Math.pow(Math.sin(Math.PI * clamp(a + (b - a) * t, 0, 1)), p);
 
 // ---------- one skeleton. It keeps a string of balls along every bone, and darkens each surface by the balls it faces
-class Bones {
+export class Bones {
   constructor(q) { this.q = q; this.g = []; this.b = []; }
   // o.wear(t, a): .5 plain, more is rubbed pale; o.dark(t, a): 0..1, for sockets and hollows
   limb(path, rad, nu, nv, o = {}) {
@@ -22,14 +22,14 @@ class Bones {
   }
 }
 // a long bone from a to b: two knuckles below, a ball and a shoulder above
-function long(B, a, b, r, seed = 0) {
+export function long(B, a, b, r, seed = 0) {
   const p = V(...a), q = V(...b), len = p.distanceTo(q), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()), V(1, 1, 1)).multiply(m4(0, 0, 0, 0, seed * 2.4, 0));
   return B.sub(m, B => { B.limb((t, o) => o.set(.05 * len * Math.sin(t * 3.1) * .5, t * len, 0), (t, a) => r * (.74 + .10 * Math.pow(t * 2 - 1, 2) + .98 * bump(t, -.01, .115) + .74 * bump(t, .97, .10)) * (1 + (.30 * bump(t, 0, .15) + .26 * bump(t, 1, .13)) * -Math.cos(a * 2) + .10 * Math.pow(Math.max(0, Math.cos(a + 1.6)), 6) * bump(t, .5, .35) + .07 * fbm(t * len * 2.2 + seed, Math.cos(a) * 1.4, Math.sin(a) * 1.4, 3)), 26, 13, { balls: 9, wear: t => .46 + .20 * Math.max(bump(t, 0, .12), bump(t, 1, .12)) }).knob(r * .86, r * .05, r * .20, r * .98, .92, 1.05, 1.35).knob(-r * .82, r * .05, r * .20, r * .90, .92, 1.0, 1.35).limb((t, o) => o.set(r * (.1 + 1.55 * t), len - r * .9 + r * 1.45 * t, 0), t => r * (.80 - .22 * Math.sin(t * 3.1)), 5, 10, { balls: 2 }).knob(r * 1.72, len + r * .62, 0, r * .98).knob(-r * .78, len - r * .05, -r * .1, r * .74, .9, 1.35, 1.0); });
 }
 const vertebra = (B, r, h, w) => { B.limb((t, o) => o.set((t - .5) * r * 1.5, 0, 0), t => r * (.84 + .20 * Math.pow(Math.abs(t * 2 - 1), 2)), 5, 11, { balls: 1, wear: t => .48 + .20 * Math.abs(t * 2 - 1) }); B.limb((t, o) => o.set(-.10 * r - t * r * .7, r * .6 + t * h, 0), t => [r * (.13 + .05 * t), r * (.55 - .22 * t)], 4, 7, { balls: 2, up: V(1, 0, 0), wear: t => .5 + .25 * t }); for (const s of [-1, 1]) B.limb((t, o) => o.set(0, r * .25 - t * r * .2, s * (r * .6 + t * w)), t => r * (.30 - .14 * t), 3, 6, { balls: 1 }); };
 
 // ---------- the shapes. s: 1 or -1, which way it leans; +z is the front
-const SHAPE = {
+export const SHAPE = {
   // something with too many legs, and patient enough to die standing
   scorpion(B, s) {
     B.limb((t, o) => o.set(0, .12 + .05 * Math.sin(t * 3.1), .84 - t * .98), (t, a) => { const u = a > Math.PI ? a - Math.PI * 2 : a, e = bump(Math.abs(u), .36, .17) * bump(t, .40, .10), f = bump(Math.abs(u), 1.05, .20) * bump(t, .16, .07), k = (1 - .26 * e - .20 * f - .07 * bump(u, 0, .09) * smooth(.1, .5, t) + .06 * bump(Math.abs(u), .72, .10) + .05 * noise(t * 13, u * 5, 3)) * Math.sqrt(smooth(-.03, .16, t)); return [(.36 + .17 * smooth(0, .7, t)) * k * (1 - .10 * smooth(.85, 1, t)), (Math.cos(a) > 0 ? .36 + .15 * smooth(0, .55, t) : .2) * k]; }, 34, 44, { up: V(0, 1, 0), balls: 6, wear: (t, a) => { const u = a > Math.PI ? a - Math.PI * 2 : a; return .52 + .22 * bump(Math.abs(u), .72, .12); }, dark: (t, a) => { const u = a > Math.PI ? a - Math.PI * 2 : a; return .92 * Math.max(bump(Math.abs(u), .36, .13) * bump(t, .40, .075), bump(Math.abs(u), 1.05, .15) * bump(t, .16, .05)); } });
