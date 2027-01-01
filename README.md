@@ -68,6 +68,7 @@ src/                Game code
                     Models, landmarks, giant creatures and skies
   logs.js           The Drowned Wood: every log you can stand on, solid exactly where there is wood
   roots.js          The Drowned Wood: the roots that strike across the path
+  bloomkin.js       The Drowned Wood: the people who flowered
   murmurs.js        The Drowned Wood: the voices of the roots, the flowers, the traps and the walking trees
   flora.js          The flowers of The Drowned Wood, and whose turn it is to attack
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
