@@ -1,5 +1,5 @@
 // The roots of The Drowned Wood that do not stay in the ground. One tears itself out beside the path, leans back, and comes down across it. It strikes where and when the old arm did.
-import { THREE, TEX, M, m4, at, merge, neutral, asset, rockGeo, rng, noise, lerp, smooth, clamp, L } from './core.js';
+import { THREE, TEX, M, m4, at, merge, neutral, asset, rockGeo, rng, noise, lerp, smooth, clamp } from './core.js';
 import { MAT } from './assets.js';
 import { fx } from './fx.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;

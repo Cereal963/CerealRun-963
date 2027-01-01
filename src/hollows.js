@@ -2,7 +2,7 @@
 import { THREE, M, m4, lerp, smooth, clamp, rng } from './core.js';
 import { eyes, openEyes } from './titans.js';
 import { blooms } from './fx.js';
-import { V3, TAU, Sew, pipe } from './limbs.js';
+import { V3, Sew, pipe } from './limbs.js';
 
 // ---------- the faces. Each hollow: [across, up, how wide]. The grain runs from top to bottom and parts around them. Main hollow = 1
 const FACES = [
@@ -16,7 +16,7 @@ const WOOD = 0, HOLE = 1, K = [];
 function* face(i) {
   if (K[i]) return K[i]; const f = FACES[i], r = rng(660 + i * 13), S = new Sew(), near = [];
   const flow = (x, y, side) => { let c = 0, hx = 0, hy = 0; f.at.forEach(([a, b, R], j) => { const e = Math.abs(y - b) / R, w = Math.exp(-Math.pow(e, 2.3) * .62), d = Math.abs(x - a), q = Math.pow(Math.pow(d, 2.6) + Math.pow(1.16 * R, 2.6) * w, 1 / 2.6), k = w * Math.exp(-Math.max(0, q - 1.16 * R) * 1.9 / R); x = a + side[j] * q; if (k > c) { c = k; hx = a; hy = b; } }); return [x, c, hx, hy]; };
-  const strand = (pts, rad, nu, nv) => { const C = new THREE.CatmullRomCurve3(pts.map(p => V3(p[0], p[1], p[2])), false, 'centripetal'), N = pts.length - 1; S.add(pipe(pts.map(p => p.slice(0, 3)), rad, nu, nv, false), WOOD, (x, y, z, u, v) => { const t = clamp(Math.round(v * 1e3) / 1e3, 0, 1e9); let b = 0, d = 1e9; for (let j = 0; j <= N; j++) { const q = pts[j], e = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (e < d) { d = e; b = j; } } const q = pts[b]; return [q[3], q[4] - q[0], q[5] - q[1], 0]; }, null, (x, y, z) => .45 + .55 * smooth(-.35, .45, z)); };
+  const strand = (pts, rad, nu, nv) => { const N = pts.length - 1; S.add(pipe(pts.map(p => p.slice(0, 3)), rad, nu, nv, false), WOOD, (x, y, z, u, v) => { const t = clamp(Math.round(v * 1e3) / 1e3, 0, 1e9); let b = 0, d = 1e9; for (let j = 0; j <= N; j++) { const q = pts[j], e = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (e < d) { d = e; b = j; } } const q = pts[b]; return [q[3], q[4] - q[0], q[5] - q[1], 0]; }, null, (x, y, z) => .45 + .55 * smooth(-.35, .45, z)); };
   const n = Math.round(f.X * 2 / .40); for (let j = 0; j < n; j++) { const d = lerp(-f.X, f.X, (j + .5) / n) + r.range(-.10, .10), side = f.at.map(([a]) => d >= a ? 1 : -1), ph = r() * 6, tw = r.range(.10, .26), lift = r.range(-.08, .14), pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10, y = lerp(f.Y, -f.Y, t) * r.range(.97, 1.03), x0 = d * (1 + .16 * Math.pow(Math.abs(t * 2 - 1), 3)) + tw * Math.sin(y * 1.25 + ph), [x, c, hx, hy] = flow(x0, y, side), e = smooth(0, .26, t) * smooth(1, .74, t) * smooth(f.X * 1.15, f.X * .55, Math.abs(x)); pts.push([x, y, -.62 + .78 * e + .66 * c + lift * e + .10 * Math.cos(y * 1.25 + ph), c, hx, hy]); } const w = r.range(.19, .31); strand(pts, t => [w * (1.05 - .25 * Math.sin(t * 7 + ph)) * (1 - .45 * Math.abs(t * 2 - 1)), w * .92 * (1 - .45 * Math.abs(t * 2 - 1))], 15, 6); yield; }
   // roots that lie across the grain: a brow over each hollow, and something heavy underneath
   for (const [a, b, R] of f.at) for (const [s, h, l] of [[1, 1.22, 1.9], [-1, 1.20, 1.5]]) { const t0 = r.range(-.25, .25), pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8 * 2 - 1, y = b + s * R * (h - .46 * t * t + .10 * Math.sin(k * 1.9 + a)) + t * t0 * R, e = 1 - Math.pow(Math.abs(t), 2.4); pts.push([a + t * l * R, y, -.50 + e * 1.40 * Math.pow(R, .4), .78 * e, a, b]); } strand(pts, t => R * (s > 0 ? .25 : .19) * (1 - .55 * Math.pow(Math.abs(t * 2 - 1), 2)) * (1 + .15 * Math.sin(t * 17)), 13, 6); } yield;

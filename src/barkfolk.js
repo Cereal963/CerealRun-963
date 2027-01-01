@@ -1,5 +1,5 @@
 // The Drowned Wood has people of its own. They grew where they stood, and for most of their lives they are trees. Then something runs past.
-import { THREE, M, W, rng, lerp, smooth, clamp, loft } from './core.js';
+import { THREE, M, rng, lerp, smooth, clamp, loft } from './core.js';
 import { V3, TAU, Sew, sheet, pipe, curve, line } from './limbs.js';
 import { PIT } from './hollows.js';
 import { Crowd } from './thicket.js';

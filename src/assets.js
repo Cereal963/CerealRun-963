@@ -45,7 +45,6 @@ export function buildAssets() {
 
   // ---- surfaces for the sculpts (vao = occlusion and edge wear are baked into the mesh)
   const V1 = { vao: 1 }, ASH = new THREE.Color().setRGB(.70, .80, 1.02), ROCKASH = new THREE.Color().setRGB(.70, .74, .84);
-  MAT.mossStone = M({ roughness: 1 }, { ...V1, tri: { wall: 'rock', top: 'moss', s: 2.4, ts: 2, lo: .25, hi: .8, wet: 1, tint: 0xa3aca0, topTint: 0xa6bf7c, bump: 1.3 } });
   MAT.mossGiant = M({ roughness: 1 }, { ...V1, tri: { wall: 'rock', top: 'moss', s: 6, ts: 4.5, lo: .10, hi: .75, wet: 1, tint: 0x9aa398, topTint: 0x93ad6c, bump: 1.3 } });
   MAT.barkGiant = M({ roughness: 1 }, { ...V1, tri: { wall: 'bark', top: 'moss', s: 8, ts: 5, lo: .30, hi: .85, wet: 1, tint: 0xa79d8a, topTint: 0x9ab36c, bump: 1.7 } });
   MAT.boneGiant = M({ roughness: .86 }, { ...V1, tri: { wall: 'regolith', top: 'sand', s: 6, ts: 4, lo: .86, hi: 1, topTint: ASH, bump: .7 } }); MAT.boneGiant.color.setRGB(1.75, 1.62, 1.38);

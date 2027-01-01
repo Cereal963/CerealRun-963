@@ -1,7 +1,7 @@
 // Beyond the lake of The Drowned Wood: a flower that has let go of the ground, a flower that has become the ground, and what has grown on the one who was kneeling there first.
-import { THREE, U, MDL, COMMON, m4, rng, noise, lerp, smooth, clamp } from './core.js';
+import { THREE, U, MDL, COMMON, m4, rng, noise, smooth, clamp } from './core.js';
 import { Titan } from './titans.js';
-import { V3, TAU, Sew, sheet, pipe, curve } from './limbs.js';
+import { V3, TAU, Sew, sheet, pipe } from './limbs.js';
 
 const PETAL = 0, TOOTH = 1, THROAT = 2, HIDE = 3, LIMB = 4, SAC = 5, FEELER = 6;
 // one flower, a unit across from the middle to the tip, looking up along +y. aW: how far a part opens, its phase, how much it sways, a number of its own
@@ -70,7 +70,7 @@ export function* blossoms(S, r) {
 // ---------- what has grown on the Rootfather while he knelt. Plates of bark where his skin was thin, boughs from his head and shoulders, and moss and roots let down from everything that hangs. god: his mesh, already in place
 let grown = null; function overgrowth() {
   if (grown) return grown; const g = MDL.rootgod, P = g.attributes.position, N = g.attributes.normal, r = rng(1207), S = new Sew(), n = P.count, p = V3(0, 0, 0), d = V3(0, 0, 0), pick = (m, gap, test, make) => { const at = []; for (let q = 0; q < 24000 && at.length < m; q++) { const i = Math.floor(r() * n); p.fromBufferAttribute(P, i); d.set(N.getX(i), N.getY(i), N.getZ(i)).normalize(); if (!test(p, d) || at.some(o => o.distanceTo(p) < gap)) continue; at.push(p.clone()); make(p.clone(), d.clone(), at.length - 1); } return at; };
-  const plate = new THREE.Matrix4(), front = d => d.z > -.35;
+  const front = d => d.z > -.35;
   pick(64, 12, (p, d) => front(d) && (p.y > 84 && Math.abs(p.x) < 52 && p.y < 168 || Math.abs(p.x) > 48 && p.y > 62 && d.y > -.2), (p, d, i) => { const w = r.range(8, 15), h = w * r.range(1.3, 2.2), a = r.range(-.5, .5), X = V3(d.z, 0, -d.x).normalize(), Y = V3(0, 0, 0).crossVectors(d, X); S.add(sheet(4, 5, (u, v) => { const x = (u - .5) * 2, y = (v - .5) * 2, k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x), 4) * .6 - Math.pow(Math.abs(y), 4) * .5), .5), e = (1 + .25 * noise(u * 3 + i, v * 3)); return p.clone().addScaledVector(X, (x * Math.cos(a) - y * Math.sin(a) * 1.3) * w * .5 * e).addScaledVector(Y, (y * Math.cos(a) * 1.0 + x * Math.sin(a) * .4) * h * .5 * e).addScaledVector(d, -1.2 + 3.4 * k + .9 * Math.sin(x * 7 + i) * k).toArray(); }), HIDE, [0, 0, 0, r()], null, (x, y, z, u, v) => .25 + .75 * smooth(0, .35, Math.min(u, 1 - u, v, 1 - v) * 1.6)); });
   const bough = (a, d, l, w, k) => { const e = a.clone().addScaledVector(d, l), m = a.clone().lerp(e, .5).add(V3(r.range(-.16, .16) * l, r.range(-.04, .14) * l, r.range(-.14, .14) * l)); S.add(pipe([a.toArray(), m.toArray(), e.toArray()], t => w * (1 - .55 * t) * (1 + .12 * Math.sin(t * 19 + l)), k > 1 ? 6 : 4, k > 1 ? 5 : 3, false), LIMB, [0, 0, 0, r()]); if (k) for (let i = 0; i < (k > 1 ? 3 : 2); i++) bough(a.clone().lerp(e, .45 + .27 * i), d.clone().add(V3(r.range(-.9, .9), r.range(.0, .7), r.range(-.7, .7))).normalize(), l * r.range(.45, .68), w * .46, k - 1); };
   pick(7, 17, (p, d) => p.y > 142 && Math.abs(p.x) < 46 && d.y > .35, (p, d) => bough(p.addScaledVector(d, -2), d.add(V3(p.x * .012, .7, 0)).normalize(), r.range(24, 40), r.range(2.4, 3.6), 2)); pick(9, 20, (p, d) => Math.abs(p.x) > 46 && p.y > 88 && d.y > .55, (p, d) => bough(p.addScaledVector(d, -2), d.add(V3(Math.sign(p.x) * .25, .6, 0)).normalize(), r.range(20, 38), r.range(1.9, 3.1), 2));
