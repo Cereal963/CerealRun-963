@@ -67,6 +67,7 @@ function screen(s) { for (const k of ['menu', 'pause', 'over']) $(k).hidden = k 
 const EV = { blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0], loose: [26, .8], rumble: [24, .8], burst: [26, 1.5], jet: [13, .15], thud: [22, .9], crack: [9, .35], bolt: [30, 1.4], swell: [40, 0], spew: [40, .12], rear: [24, .2], bite: [22, 1.3], shipIn: [60, .25], shipOut: [60, 0], gunUp: [62, 0], gunFire: [62, .25], zip: [7, .5], scorch: [22, .7], scRear: [54, 0], scSpit: [54, .25], scBy: [7, .45], scLand: [22, .6], scBurst: [46, .9], scClick: [26, 0], scSnap: [28, 0], ceRun: [40, 0], ceScrape: [40, 0], cePour: [38, .3] };
 const LOUD = new Set(['windup', 'slam', 'draw', 'rumble', 'jet', 'thud', 'blade', 'swell', 'rear']);   // sounds that mean something is about to hurt
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
+Object.assign(EV, { vuWake: [26, 0], vuSpit: [28, .8], vuStick: [26, .1], clWalk: [46, 0], clWalkBig: [46, 0], clScrape: [46, 0], clLift: [46, 0] }); LOUD.add('vuWake').add('scRear');   // The Bone Waste: what spits the darts, and what lives on the ribs
 Object.assign(EV, { shUpArm: [50, 0], shThrow: [50, .2], shBy: [6, .5], shStick: [24, .8], shWet: [26, 0], shReel: [26, 0], shDive: [46, 0], shUp: [46, 0] }); LOUD.add('shUpArm');   // the hunters of The Black Tide
 Object.assign(EV, HEARD); for (const k of WARNS) LOUD.add(k);   // what is new in The Drowned Wood
 function events() {
