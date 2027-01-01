@@ -31,4 +31,4 @@ Run `tools/bot.py` and `tools/live.py` on the worlds you touched, and look at ca
 - Not yet checked: speed on a real graphics card or phone, sound by ear, difficulty from real play.
 
 ## Playable copy
-https://claude.ai/artifact/JyAzQNZmU83KHh4Cxxng9q (public) held the same game on 30 Dec 2026. Update it only when the owner asks. It uses older folder names: `js/ mdl/ tex/ font/ lib/` for `src/ assets/models/ assets/textures/ assets/fonts/ vendor/three/`. Only `index.html` and `src/core.js` contain those paths.
+https://claude.ai/artifact/JyAzQNZmU83KHh4Cxxng9q (public) held the game as of pull request 11 on 31 Dec 2026. Update it only when the owner asks. It uses older folder names: `js/ mdl/ tex/ font/ ui/ lib/` for `src/ assets/models/ assets/textures/ assets/fonts/ assets/ui/ vendor/three/`. Only `index.html`, `src/core.js` and `src/title.js` contain those paths.
