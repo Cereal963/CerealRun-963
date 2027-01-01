@@ -13,11 +13,12 @@ function bole(len, R, o) {
 }
 
 // ---------- the same trunk seen from straight above, in squares of 5 cm: how high the wood is there, or nothing. m: how it lies. Anything more than `side` below its crown is the side of it
-const CELL = .05;
-export function relief(g, m, side) {
+const CELL = .05, now = it => { let q; do q = it.next(); while (!q.done); return q.value; };
+export const relief = (g, m, side) => now(trace(g, m, side));
+function* trace(g, m, side) {   // the long ones in pieces, because they are made while somebody is running
   const p = g.attributes.position, I = g.index.array, n = p.count, q = new Float32Array(n * 3), v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, hi = -1e9; for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); v.toArray(q, i * 3); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); hi = Math.max(hi, v.y); }
   x0 -= CELL; x1 += CELL; z0 -= CELL; z1 += CELL; const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL), top = new Float32Array(nx * nz).fill(-99);
-  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = q[a], az = q[a + 2], bx = q[b], bz = q[b + 2], cx = q[c], cz = q[c + 2], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue; const e = (w, lo) => clamp(Math.round((w - lo) / CELL - .5), 0, 1e6), k1 = Math.min(nx - 1, e(Math.max(ax, bx, cx), x0)), j1 = Math.min(nz - 1, e(Math.max(az, bz, cz), z0));
+  for (let i = 0; i < I.length; i += 3) { if (i % 3600 === 3597) yield; const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = q[a], az = q[a + 2], bx = q[b], bz = q[b + 2], cx = q[c], cz = q[c + 2], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue; const e = (w, lo) => clamp(Math.round((w - lo) / CELL - .5), 0, 1e6), k1 = Math.min(nx - 1, e(Math.max(ax, bx, cx), x0)), j1 = Math.min(nz - 1, e(Math.max(az, bz, cz), z0));
     for (let j = e(Math.min(az, bz, cz), z0); j <= j1; j++) for (let k = e(Math.min(ax, bx, cx), x0); k <= k1; k++) { const x = x0 + (k + .5) * CELL - cx, z = z0 + (j + .5) * CELL - cz, s = ((bz - cz) * x + (cx - bx) * z) / d, t = ((cz - az) * x + (ax - cx) * z) / d, u = 1 - s - t; if (s < -1e-4 || t < -1e-4 || u < -1e-4) continue; const y = s * q[a + 1] + t * q[b + 1] + u * q[c + 1]; if (y > top[j * nx + k]) top[j * nx + k] = y; } }
   for (let i = 0; i < top.length; i++) if (top[i] < hi - side) top[i] = -99; { const t = top.slice(), of = (k, j) => k < 0 || j < 0 || k >= nx || j >= nz ? -99 : t[j * nx + k]; for (let j = 0, i = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) if (t[i] < -90) top[i] = Math.max(of(k - 1, j), of(k + 1, j), of(k, j - 1), of(k, j + 1)); }   // half a square more all round, so that no one slips down between the squares
   return { hw: Math.max(x1, -x0), hd: Math.max(z1, -z0), top: hi, at(x, z) { const f = (x - x0) / CELL - .5, h = (z - z0) / CELL - .5, k = Math.round(f), j = Math.round(h); if (k < 0 || j < 0 || k >= nx || j >= nz || top[j * nx + k] < -90) return -99; let s = 0, y = 0; const k0 = Math.floor(f), j0 = Math.floor(h); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const K = k0 + a, J = j0 + b, t = K < 0 || J < 0 || K >= nx || J >= nz ? -99 : top[J * nx + K]; if (t < -90) continue; const w = (a ? f - k0 : 1 - f + k0) * (b ? h - j0 : 1 - h + j0) + 1e-5; s += w; y += w * t; } return y / s; } };
@@ -33,8 +34,9 @@ export function drift(r, mk, grp, foam) {
     wood(x, z) { const a = this.roll.rotation.x, dx = x - this.x, dz = z - this.z, h = d.shape.at(dx, dz - up * a); return h < -90 ? -99 : this.top - up + h + dx * this.o.rotation.z - dz * a; } };
 }
 // the one over the drop, lying from z0 (near) to z1 (far)
-export function bridge(x, z0, z1, mk) {
-  const len = +(z0 - z1).toFixed(2), d = (K.span ??= new Map()).get(len) || (() => { const geo = bole(len, 1.34, { nu: Math.round(len * 2.6), nv: 34, flat: .93, wide: 1.08, seed: 11 + Math.round(len), bend: .045, rag: .16, hollow: 1.1 }), e = { geo, shape: relief(geo, ALONG, .75) }; K.span.set(len, e); return e; })(), m = mk(d.geo, MAT.log), z = (z0 + z1) / 2, y = -d.shape.top + .02;
+export function* bridge(x, z0, z1, mk) {
+  const len = +(z0 - z1).toFixed(2); K.span ??= new Map(); if (!K.span.has(len)) { const geo = bole(len, 1.34, { nu: Math.round(len * 2.6), nv: 34, flat: .93, wide: 1.08, seed: 11 + Math.round(len), bend: .045, rag: .16, hollow: 1.1 }); yield; K.span.set(len, { geo, shape: yield* trace(geo, ALONG, .75) }); yield; }
+  const d = K.span.get(len), m = mk(d.geo, MAT.log), z = (z0 + z1) / 2, y = -d.shape.top + .02;
   m.rotation.set(0, Math.PI / 2, Math.PI / 2, 'YXZ'); m.position.set(x, y, z); return { m, box: { x, z, hw: d.shape.hw, hd: d.shape.hd, top: .02, wood: (X, Z) => { const h = d.shape.at(X - x, Z - z); return h < -90 ? -99 : h + y; } } };
 }
 // the one across the path: climb it or clear it

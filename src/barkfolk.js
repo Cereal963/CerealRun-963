@@ -8,7 +8,7 @@ import { fx } from './fx.js';
 // ---------- what they are made of. aX: which of these. aW: how much it turns with the head, which step of the walk it takes (0: none), how much it walks, how loose it hangs (in a hollow: how bright)
 const BARK = 0, LEAF = 1, HOLE = 2, MOSS = 3, still = () => [0, 0, 0, 0], tip = (r, p = .85) => t => r * (1 - p * t), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // roots wound round each other along a line; from far away one root with a twist in it. w(t): how each stretch of it moves
-const rope = (S, q, pts, R, { k = 4, turns = .8, ph = 0, nu = 12, nv = 5, w = still, cap = false } = {}) => {
+export const rope = (S, q, pts, R, { k = 4, turns = .8, ph = 0, nu = 12, nv = 5, w = still, cap = false } = {}) => {
   const c = curve(pts), r = typeof R === 'function' ? R : () => R, a = pts[0], e = pts[pts.length - 1], up = Math.abs(e[1] - a[1]) > .7 * Math.hypot(e[0] - a[0], e[1] - a[1], e[2] - a[2]) ? V3(0, 0, 1) : V3(0, 1, 0), o = V3(0, 0, 0), p = V3(0, 0, 0), b = V3(0, 0, 0), T = V3(0, 0, 0), X = V3(0, 0, 0), Y = V3(0, 0, 0);
   const sew = (g, n, m, ao) => { const len = g.attributes.uv.getY(n * (m + 1)) || 1; S.add(g, BARK, (x, y, z, u, v) => w(clamp(v / len)), null, (x, y, z, u, v) => ao(x, y, z, clamp(v / len))); };
   if (!q) { const n = Math.max(3, nu >> 1); return sew(loft(c, (t, A) => r(t) * (1 + .18 * Math.cos(A * Math.min(k, 3) + turns * TAU * t + ph)), n, 5, { cap }), n, 5, () => .8); }

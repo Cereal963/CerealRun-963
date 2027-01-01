@@ -17,6 +17,7 @@ import { grid } from './grid.js';
 import { remains, lay } from './remains.js';
 import { drift, bridge, fallen, crown } from './logs.js';
 import { slamRoot } from './roots.js';
+import { ravine } from './ravine.js';
 
 // The later worlds each live in a file of their own and plug in here. What a world does not define falls back to the common parts below.
 export const DEF = { heaven, sunken, loom, grid };
@@ -25,7 +26,7 @@ export const NAMES = { jungle: 'The Drowned Wood', desert: 'The Bone Waste', oce
 export const LINES = { jungle: 'It was listening long before the rain.', desert: 'Something this large should not have been able to die.', ocean: 'They rise closer each time the sky breaks.', space: 'You were told it was a moon.' };
 export const SEC = 36, BACK = 4;       // lanes per world, lanes of visible ground behind the start
 export const MED = { jungle: -.75, desert: -.5, ocean: -1.15, space: -40 };   // level of the thing you must not touch
-const SOLID = new Set(['ground', 'hurdle', 'traffic', 'slam', 'volley', 'breach', 'pulse', 'roll']), DEEP = new Set(['bridge', 'crumble', 'gap']);
+const SOLID = new Set(['ground', 'hurdle', 'traffic', 'slam', 'volley', 'breach', 'pulse', 'roll']), DEEP = new Set(['bridge', 'crumble', 'gap', 'ravine']);
 export const solid = l => SOLID.has(l.kind), deep = l => DEEP.has(l.kind);
 export const mk = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
 export const grp = (...c) => { const g = new THREE.Group(); g.add(...c); return g; };
@@ -89,22 +90,23 @@ const H = {
   ray() { const m = mk(MDL.ray, MAT.rayV); m.position.y = 1.0; m.scale.setScalar(1.0); return { o: grp(m), hw: 2.3, hd: 1.45, h: 1.55, face: -1, hover: 2.2, jet: [.25, .7, 2.2] }; },
 };
 const RULES = {
-  jungle: { float: ['log', 'log', 'log', 'croc'], pads: 'lily', traffic: ['boulder'], v: [1.2, 2.3], tv: [4.6, 6.4], bag: ['river', 'traffic', 'roll', 'slam', 'hurdle', 'chasm', 'pulse', 'river'], must: ['gauntlet', 'slam'] },
+  jungle: { float: ['log', 'log', 'log', 'croc'], pads: 'lily', traffic: ['boulder'], v: [1.2, 2.3], tv: [4.6, 6.4], bag: ['river', 'traffic', 'roll', 'slam', 'hurdle', 'chasm', 'pulse'], must: ['gauntlet', 'slam', 'ravine'], once: ['ravine', 6] },
   desert: { float: ['slab', 'slab', 'coffin'], pads: 'drum', traffic: ['wheel'], v: [1.3, 2.5], tv: [7, 10], bag: ['river', 'traffic', 'breach', 'pulse', 'hurdle', 'crumble', 'roll', 'chasm'], must: ['gauntlet', 'slam', 'volley'] },
   ocean: { float: ['raft', 'raft', 'boat', 'whale'], pads: 'float', traffic: ['mine'], v: [1.0, 2.0], tv: [4.4, 6], bag: ['river', 'traffic', 'breach', 'hurdle', 'crumble', 'slam', 'river'], must: ['slam', 'pulse', 'gauntlet'] },
   space: { float: ['asteroid', 'shard', 'coffin'], pads: 'hex', traffic: ['ray'], v: [1.5, 2.8], tv: [8, 11.5], bag: ['river', 'traffic', 'pulse', 'chasm', 'breach', 'river', 'traffic'], must: ['slam', 'crumble', 'gauntlet'] },
 };
 // ---------- lane plan: a river first, then the world's signature traps shuffled in with the rest, always with ground to breathe between
 function plan(biome, s0, d, r) {
-  const R = RULES[biome], out = [], sets = [], room = () => SEC - 4 - out.length, add = (kind, o = {}) => { out.push({ i: s0 + out.length, kind, blocked: [], items: [], boxes: [], posts: [], walls: [], ...o }); return out[out.length - 1]; };
+  const R = RULES[biome], out = [], sets = [], once = R.once; let hold = once ? once[1] + 2 : 0; const room = () => SEC - 4 - out.length - hold, add = (kind, o = {}) => { out.push({ i: s0 + out.length, kind, blocked: [], items: [], boxes: [], posts: [], walls: [], ...o }); return out[out.length - 1]; };
   for (let i = 0; i < (s0 ? 3 : 2); i++) add('ground', { calm: 1 }); let dir = r.sign(); const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r.int(0, i);[a[i], a[j]] = [a[j], a[i]]; } return a; };
   const must = shuf(R.must), bag = shuf(R.bag); let seq = ['river']; while (must.length || bag.length) { const p = must.length && (seq.length % 2 === 1 || !bag.length) ? must.shift() : bag.shift(); if (p !== seq[seq.length - 1]) seq.push(p); else if (bag.length) bag.push(p); else break; }
   const many = (t, q) => { const n = Math.min(room(), r.int(q[0], q[1] + (d > .8 ? 1 : 0))); for (let i = 0; i < n; i++) add(t, { ph: r() * 6 + i * (q[2] ?? .8), s: i % 2 ? -1 : 1, k: i }); };
   const set = (type, n, kind, o = {}) => { const s = { type, i0: s0 + out.length, n, lanes: [], ...o }; for (let k = 0; k < n; k++) s.lanes.push(add(kind(k), { set: s, k, ...(o.lane || {}) })); sets.push(s); };
-  let guard = 0; while (room() > 1 && guard++ < 40) {
-    const t = seq.length ? seq.shift() : r.pick(['river', 'traffic', 'hurdle', 'pulse'].filter(k => k !== 'pulse' || biome !== 'desert'));
+  let guard = 0; while ((room() > 1 || hold) && guard++ < 40) {   // hold: lanes kept free for the one trap that every run must have, until it has its place
+    const t = hold && room() < 2 ? once[0] : seq.length ? seq.shift() : r.pick(['river', 'traffic', 'hurdle', 'pulse'].filter(k => k !== 'pulse' || biome !== 'desert'));
     if (t === 'river') { const n = Math.min(room(), r.int(2, 3 + (d > .8 ? 1 : 0))); for (let i = 0; i < n; i++) if (i && r() < .30) add('pads', { type: R.pads }); else { dir = -dir; add('float', { type: r.pick(R.float), v: dir * r.range(...R.v) * (1 + d * .2) }); } }
     else if (t === 'traffic') { const n = Math.min(room(), r.int(1, 2 + (d > .5 ? 1 : 0))); for (let i = 0; i < n; i++) { dir = -dir; add('traffic', { type: r.pick(R.traffic), v: dir * r.range(...R.tv) * (1 + d * .14) }); } }
+    else if (t === 'ravine') { if (!hold) continue; hold = 0; if (out[out.length - 1].kind !== 'ground') add('ground'); Object.assign(out[out.length - 1], { calm: 1, ledge: 1 }); set(t, r.int(d > .9 ? 5 : 4, d > .3 ? 6 : 5), () => t); add('ground', { calm: 1, ledge: 1 }); }
     else if (R.multi?.[t]) many(t, R.multi[t]); else if (R.sets?.[t]) { const n = Math.min(room(), R.sets[t]); if (n < R.sets[t]) continue; set(t, n, () => t, { x: r.int(-1, 1) * C, ph: r() * 6 }); }
     else if (t === 'gauntlet') { const n = Math.min(room(), 5 + (d > .6 ? 1 : 0)); if (n < 4) continue; set('gauntlet', n, () => 'bridge', { x: r.int(-1, 1) * C, ph: r() * 6 }); }
     else if (t === 'crumble') { const n = Math.min(room(), 4); if (n < 3) continue; set('crumble', n, () => 'crumble'); }
@@ -177,8 +179,9 @@ function move(S, l, lib, gap) { const r = S.r, G = S.group, b = S.biome, traffic
   } }; }
 // ---------- traps that span several lanes
 const SET = {
-  gauntlet(S, s, sc) { const b = S.biome, G = S.group, r = S.r, i1 = s.i0 + s.n - 1, zm = -(s.i0 + i1) / 2 * L, skip = s.n > 4 && (S.d > .3 || r() < .5) ? r.int(2, s.n - 3) : -1; s.skip = skip;
-    if (b === 'jungle') for (const [a, e] of skip < 0 ? [[-.9, s.n - .1]] : [[-.9, skip - .553], [skip + .553, s.n - .1]]) { const { m, box } = bridge(s.x, -(s.i0 + a) * L, -(s.i0 + e) * L, mk); G.add(m); s.lanes.forEach(l => l.boxes.push(box)); }
+  ravine,
+  *gauntlet(S, s, sc) { const b = S.biome, G = S.group, r = S.r, i1 = s.i0 + s.n - 1, zm = -(s.i0 + i1) / 2 * L, skip = s.n > 4 && (S.d > .3 || r() < .5) ? r.int(2, s.n - 3) : -1; s.skip = skip;
+    if (b === 'jungle') for (const [a, e] of skip < 0 ? [[-.9, s.n - .1]] : [[-.9, skip - .553], [skip + .553, s.n - .1]]) { const { m, box } = yield* bridge(s.x, -(s.i0 + a) * L, -(s.i0 + e) * L, mk); G.add(m); s.lanes.forEach(l => l.boxes.push(box)); }
     else s.lanes.forEach((l, k) => { if (k === skip) return; const m = S.def?.span ? S.def.span(S, l, r) : mk(r.pick(A.bridge), b === 'desert' ? MAT.carvedV : b === 'ocean' ? MAT.seaRockV : MAT.voidV); m.position.set(s.x, 0, l.z); G.add(m); l.boxes.push({ x: s.x, z: l.z, hw: 1.18, hd: L / 2 + .03, top: 0 }); });
     s.blades = []; const PV = 46; s.lanes.forEach((l, k) => { if (k === skip || k === 0 && s.n > 4) return; const g = new THREE.Group(), kind = S.def?.blade ? S.def.blade.kind : b === 'jungle' ? 'ram' : b === 'ocean' ? 'anchor' : 'axe'; let len = 0, hw = 1.9;
       if (S.def?.blade) { const q = S.def.blade.make(S, g, r); len = q.len; hw = q.hw; } else if (kind === 'axe') { const a = grp(mk(A.axe.iron, MAT.ironV), ...(b === 'space' ? [mk(A.axe.edge, MAT.runeB ??= M({ color: 0, emissive: 0x6a7cff, emissiveIntensity: 7 }), false)] : [])); a.scale.setScalar(1.12); g.add(a); len = 4.2; hw = 2.35; } else if (kind === 'anchor') { const a = mk(MDL.anchor, MAT.anchorM); a.position.y = 2.75; g.add(a); len = 6.2; hw = 2.6; } else { const a = grp(mk(A.ram, MAT.trunk), mk(A.ramSpikes, MAT.iron)); a.position.y = 1.1; a.scale.setScalar(1.25); g.add(a); len = 1.9; hw = 2.0; }
@@ -210,7 +213,7 @@ export class Section {
   }
   *build() {
     const { biome, r, group: G, lanes, z0, z1 } = this, sc = new Scatter(G), col = (a, b) => new THREE.Color().setHSL(0, 0, 1).multiplyScalar(r.range(a, b));
-    const river = this.profile(l => l.kind === 'float' || l.kind === 'pads'), abyss = this.profile(deep), road = this.profile(l => l.kind === 'traffic' || l.kind === 'volley'); this.river = river; this.abyss = abyss;
+    const river = this.profile(l => l.kind === 'float' || l.kind === 'pads'), abyss = this.profile(deep), gorge = biome === 'jungle' ? this.profile(l => l.kind === 'ravine') : null, road = this.profile(l => l.kind === 'traffic' || l.kind === 'volley'); this.river = river; this.abyss = abyss;
     let Hf = () => 0; const own = g => { this.own.push(g); return g; }; const J = biome === 'jungle', med = this.med, zR = this.zR = lerp(z0, z1, .44); // zR: where the forest ends and the lake begins
     // ----- ground
     if (J || biome === 'desert') {
@@ -220,7 +223,7 @@ export class Section {
         else { const dn = Math.pow(ridge(x * .013 + z * .007, z * .019, 2, 2), 2); h = smooth(15 + wob, 74, ax) * (2 + 19 * dn) + smooth(12.5, 24, ax) * (fbm(x * .1, z * .1, 4, 3) * 1.3); }
         const ahead = smooth(z1 - 18, z1 - 90, z); h += ahead * smooth(8, 34, ax) * (J ? 7 : 5); h *= 1 - road(z) * .72 * smooth(60, 30, ax); h += noise(x * .45, z * .45) * .07 + noise(x * 1.3, z * 1.3) * .035 - .02;
         if (J) h = lerp(h, med - 2.4 + .5 * noise(x * .2, z * .2), smooth(zR + 8, zR - 16, z + noise(x * .06, 3) * 9) * smooth(-14.6, -25, x + noise(z * .13, 5) * 2.4 - 1.2));
-        h = lerp(h, med - 1.35 + .5 * noise(x * .3, z * .3) - (J ? 0 : .5), smooth(.02, .98, rv) * (1 - .25 * smooth(40, 70, ax))); return ab > .02 ? lerp(h, -38 + 4 * noise(x * .1, z * .3), Math.pow(smooth(.02, .98, ab), .7) * (1 - .55 * smooth(50, 90, ax))) : h;
+        h = lerp(h, med - 1.35 + .5 * noise(x * .3, z * .3) - (J ? 0 : .5), smooth(.02, .98, rv) * (1 - .25 * smooth(40, 70, ax))); return ab > .02 ? lerp(h, (gorge ? -38 + 21 * gorge(wz) : -38) + 4 * noise(x * .1, z * .3), Math.pow(smooth(.02, .98, ab), .7) * (1 - .55 * smooth(50, 90, ax))) : h;
       };
       const xs = spaced(J ? 110 : 300, .55, 1.07), zs = []; { let z = z0 + (BACK + 9) * L, s = .5; while (z > z1 - (J ? 190 : 460)) { zs.push(z); s = z < z1 - 14 ? s * 1.06 : .5; z -= s; } }
       const geo = gridGeo(xs, zs, Hf); yield; geo.computeVertexNormals(); yield; this.own.push(geo); this.wet = J ? med : -100;
@@ -240,7 +243,7 @@ export class Section {
     for (const l of lanes) for (const x of l.blocked) this.prop(sc, r.pick(BL), x, l.z + r.range(-.25, .25), l, r, col(.8, 1.1));
     for (const x of [-5.4, 5.4]) this.prop(sc, LP, x, z0 - L * .9, lanes[0], r); for (const x of [-8.6, 8.6]) this.prop(sc, LP, x, z1 + L * .9, lanes[SEC - 1], r);
     // ----- movers and traps
-    for (const l of lanes) { KIND[l.kind]?.(this, l, sc); yield; } for (const s of this.sets) { SET[s.type](this, s, sc); yield; }
+    for (const l of lanes) { KIND[l.kind]?.(this, l, sc); yield; } for (const s of this.sets) { const w = SET[s.type](this, s, sc); if (w?.next) yield* w; yield; }
     yield* (this.def ? this.def.scenery(this, sc, Hf, river, abyss, road) : scenery(this, sc, Hf, river, abyss, road));
     sc.flush(); this.scatter = sc; if (this.flamePts.length) G.add(flames(this.flamePts)); yield;
     // ----- the fog gate

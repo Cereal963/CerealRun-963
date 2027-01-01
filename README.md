@@ -75,6 +75,7 @@ src/                Game code
   thicket.js        The Drowned Wood: the giant plants along both sides, and what flies and
                     drifts around them
   barkfolk.js       The Drowned Wood: the walking trees and the mandrakes
+  ravine.js         The Drowned Wood: the ravine and the trap-pads, exactly one in every level
   murmurs.js        The Drowned Wood: the voices of the roots, the flowers, the traps and the walking trees
   flora.js          The flowers of The Drowned Wood, and whose turn it is to attack
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
