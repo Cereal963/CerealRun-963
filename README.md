@@ -1,6 +1,13 @@
-# Oblivion Line
+# The Last Run
 
 A first-person 3D runner that plays in the browser. Sprint, jump and climb through eight dark fantasy worlds while a wall of red lasers erases everything behind you.
+
+## Two ways to play
+
+- **Infinite** runs through all eight worlds in a random order, each one once, then shuffles them and carries on until something catches you.
+- **Biomes** lets you choose the world you start in, and goes through the rest in the order below.
+
+Each keeps its own best distance.
 
 ## Worlds
 
@@ -42,6 +49,8 @@ Then open <http://localhost:8000>.
 index.html          Page, menus and styles
 src/                Game code
   main.js           Game loop, input, quality settings and screens
+  title.js          The opening screen: the artwork, its two buttons, and how it fits every screen
+  order.js          The random order of the worlds in Infinite
   core.js           Shared state, geometry helpers, materials and asset loading
   world.js          Builds each world and runs everything that moves in it
   player.js         First-person movement
@@ -78,6 +87,7 @@ assets/
   fonts/            Web fonts
   models/           Model data (JSON)
   textures/         Surface textures and foliage
+  ui/               The title artwork at full and half size, both lossless
 vendor/three/       Three.js r180
 tools/              Test tools and model sources (see tools/README.md)
 ```
@@ -86,4 +96,5 @@ tools/              Test tools and model sources (see tools/README.md)
 
 - [Three.js](https://threejs.org), MIT License (`vendor/three/LICENSE.txt`)
 - IM Fell Double Pica by Igino Marini and Spectral by The Spectral Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
+- Manufacturing Consent by The Manufacturing Consent Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL-manufacturing-consent.txt`)
 - Scanned surface textures from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0

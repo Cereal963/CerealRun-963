@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Oblivion Line</title>
-<meta name="claude:search" content="Oblivion Line is a first-person runner in the spirit of Crossy Road crossed with a dark fantasy action game. The player sprints, jumps and climbs through a drowned forest, a desert of giant bones, a storm-black sea and a ruined cathedral in orbit, dodging swinging blades, slamming tentacles and collapsing floors, while colossal cosmic-horror creatures watch from the horizon and a wall of red lasers erases the world behind. Realistic 3D, played with keyboard and mouse or touch.">
+<title>The Last Run</title>
+<meta name="claude:search" content="The Last Run is a first-person runner in the spirit of Crossy Road crossed with a dark fantasy action game. The player sprints, jumps and climbs through a drowned forest, a desert of giant bones, a storm-black sea and a ruined cathedral in orbit, dodging swinging blades, slamming tentacles and collapsing floors, while colossal cosmic-horror creatures watch from the horizon and a wall of red lasers erases the world behind. Realistic 3D, played with keyboard and mouse or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/manufacturing-consent.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fell-sc.woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <style>
@@ -12,6 +13,7 @@
 @font-face{font-family:Fell;font-style:italic;src:url(assets/fonts/fell-italic.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Spectral;font-weight:400;src:url(assets/fonts/spectral-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Spectral;font-weight:600;src:url(assets/fonts/spectral-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Consent;src:url(assets/fonts/manufacturing-consent.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--ink:#ece5d6;--dim:#ece5d6b5;--hot:#ff4526;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#050605;color:var(--ink);font:17px/1.5 Spectral,Georgia,serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -19,14 +21,14 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 h1,h2,.num{font-family:"Fell SC",Georgia,serif;font-weight:400;line-height:.86;margin:0;letter-spacing:.005em}
 button{font:600 18px/1.2 Spectral,Georgia,serif;color:var(--ink);background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
-[hidden]{display:none!important}button:disabled{opacity:.45;cursor:default}#wait,#wait2{color:var(--dim);font-size:16px}
+[hidden]{display:none!important}button:disabled{opacity:.45;cursor:default}#wait,#wait2{color:var(--dim);font-size:16px}#wait:empty{position:absolute}
 .go{font:400 34px/1 "Fell SC",Georgia,serif;padding:11px 34px 14px;background:var(--ink);color:#0b0a08}
 .go:hover{background:#fff}
 .sub{color:var(--dim)}.sub:hover{color:#fff}
 .pane{position:fixed;inset:0;display:flex;flex-direction:column;gap:20px;overflow:auto;padding:max(24px,var(--t)) max(5vw,20px,var(--r)) max(34px,var(--b)) max(5vw,20px,var(--l));background:linear-gradient(80deg,#040504e6 0,#04050494 32%,#04050400 64%),linear-gradient(0deg,#040504c0,#04050400 48%)}
 .pane>*{flex:none}.pane>:first-child{margin-top:auto}.pane h1{font-size:clamp(50px,min(12.5vw,16.5vh),158px)}.pane p{margin:0;max-width:42ch;color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
-.worlds{display:flex;flex-wrap:wrap;gap:2px 26px;max-width:780px}.worlds button{color:var(--dim);border-bottom:1px solid transparent;font-size:19px}.worlds button[aria-pressed=true]{color:#fff;border-color:var(--hot)}.worlds button:hover{color:#fff}
+.worlds{display:flex;flex-wrap:wrap;gap:2px 26px;max-width:780px}.worlds button{color:var(--dim);border-bottom:1px solid transparent;font-size:19px}.worlds button[aria-pressed=true]{color:#fff;border-color:var(--hot)}@media(hover:hover){.worlds button:hover{color:#fff}}
 .keys{display:grid;grid-template-columns:repeat(2,auto max-content);justify-content:start;gap:1px 18px;font-size:15px;color:var(--dim)}.keys b:nth-of-type(even){padding-left:16px}.keys b{color:var(--ink);font-weight:600}
 label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}select,input[type=range]{accent-color:var(--hot);font:16px Spectral,serif;color:var(--ink)}select{background:#0d0e0c;border:1px solid #ece5d655;padding:8px 10px;min-height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 12px #000c,0 0 2px #0009}
@@ -41,7 +43,18 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}se
 body.touch #tip{bottom:39%}#touch{position:fixed;inset:0;pointer-events:none}#touch button{position:absolute;pointer-events:auto;touch-action:none;background:#0506058c;border:1px solid #ece5d655;border-radius:50%}
 #jump{right:max(26px,var(--r));bottom:max(40px,var(--b));width:92px;height:92px}#behind{right:calc(max(26px,var(--r)) + 104px);bottom:max(28px,var(--b));width:66px;height:66px;font-size:13px}#hold{right:calc(max(26px,var(--r)) + 6px);bottom:calc(max(40px,var(--b)) + 106px);width:58px;height:58px;font-size:13px}
 #stick{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:1px solid #ece5d655;background:#05060560;opacity:0;transition:opacity .2s}#stick.on{opacity:1}#stick.run{border-color:var(--ink);box-shadow:0 0 0 7px #ece5d622}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ece5d6aa}
-#load{position:fixed;inset:0;background:#050605;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 max(5vw,20px) 12vh;transition:opacity 1s}#load h1{font-size:clamp(50px,min(12.5vw,18.5vh),158px)}#load i{display:block;height:3px;background:#ffffff1c;max-width:520px}#load i b{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}#lmsg{color:var(--dim)}
+#load{position:fixed;inset:0;background:radial-gradient(90% 80% at 50% 40%,#0f1040,#0a0934 45%,#050422);text-align:center;transition:opacity 1s}#load h1{position:absolute;left:50%;top:64vh;transform:translateX(-50%);white-space:nowrap;font:400 22.2vh/1 Consent,"Fell SC",Georgia,serif;letter-spacing:0;color:#f7ecdc}#lrow{position:absolute;left:50%;top:94vh;transform:translate(-50%,-50%);width:75vh}#load i{display:block;height:3px;background:#ffffff1c;margin-top:12px}#load i b{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}#lmsg{color:var(--dim)}
+@media(max-aspect-ratio:10/11){#load h1{top:calc(30.2vh + 23.5vw);font-size:19.3vw}#lrow{top:calc(44.2vh + 45.7vw);width:calc(100vw - 32px)}}@media(min-aspect-ratio:10/11) and (max-height:532px){#load h1{left:30.5vw;top:calc(100vh - 13.5vw);font-size:11.6vw}#lrow{left:80.5vw;top:50vh;width:36vw}}
+#title{position:fixed;inset:0;overflow:hidden;background:#050422;padding:var(--t) var(--r) var(--b) var(--l);transition:opacity .45s}#title.out{opacity:0;pointer-events:none}
+#haze{position:absolute;inset:0;width:100%;height:100%;opacity:.65}
+#art,#ways{position:absolute}#art img{display:block;width:100%;height:100%;pointer-events:none}
+.way{position:absolute;top:88.1111%;width:22.3611%;height:8%;min-height:0;color:#f2eee6;text-align:left;outline:2px solid transparent;-webkit-tap-highlight-color:transparent}#inf{left:27.1528%}#bio{left:50.4861%}.way:focus-visible{outline:2px solid transparent}
+.way>*{opacity:0;pointer-events:none}.way::before,.way::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .16s;pointer-events:none}
+.way::before{mix-blend-mode:screen;border:calc(5*var(--u)) solid #ff4430;background:radial-gradient(70% 120% at 50% 45%,#6d0c1640,#b3141c8c);box-shadow:0 0 calc(24*var(--u)) #ff3626,0 0 calc(80*var(--u)) #ff2016b3,0 0 calc(190*var(--u)) #e0101070,inset 0 0 calc(44*var(--u)) #ff30248c}
+.way::after{background:#030010}
+.way:focus::before,.way:active::before{opacity:1}.way:active::after{opacity:.25}@media(hover:hover){.way:hover::before{opacity:1}}
+.big{display:flex;flex-direction:column}.big .way#inf,.big .way#bio{left:0}.big .way{position:relative;top:0;width:100%;height:var(--h);display:grid;grid-template-columns:calc(88*var(--u)) 1fr;align-content:center;column-gap:calc(28*var(--u));padding:0 calc(20*var(--u)) 0 calc(34*var(--u));background:#0a0418;border:calc(5*var(--u)) solid #ff4a4a;box-shadow:0 0 0 calc(8*var(--u)) #050422,inset 0 0 0 calc(7*var(--u)) #0a0418,inset 0 0 0 calc(9*var(--u)) #d02038}.big .way::before,.big .way::after{inset:calc(-5*var(--u))}
+.big .way>*{opacity:1;-webkit-mask-image:repeating-linear-gradient(#000 0 calc(2*var(--l)),#0009 0 calc(3*var(--l)));mask-image:repeating-linear-gradient(#000 0 calc(2*var(--l)),#0009 0 calc(3*var(--l)))}.way svg{display:none}.big svg{display:block;grid-row:1/3;align-self:center;width:100%;fill:none;stroke:currentColor;stroke-width:4.7;stroke-linejoin:round;stroke-linecap:round}.way b{font:400 calc(70*var(--u))/1 Consent,"Fell SC",serif;margin-left:-.12em;padding-left:.12em}.way span{font:max(12px,calc(25*var(--u)))/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-wrap:balance}
 @media(max-width:600px){.pane{gap:14px;background:linear-gradient(0deg,#040504f2,#0405049c 58%,#04050426)}#over{background:#030303b3}.worlds{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 14px}.worlds button{font-size:clamp(15px,4.6vw,18px);text-align:left;justify-self:start}.keys{grid-template-columns:auto 1fr}.keys b:nth-of-type(even){padding-left:0}}
 #opts:not([hidden])~.keys{display:none}
 @media(max-height:700px){.pane{gap:15px}}
@@ -59,10 +72,10 @@ body.touch #tip{bottom:39%}#touch{position:fixed;inset:0;pointer-events:none}#to
   <div id="touch" hidden><div id="stick"><i></i></div><button id="hold" aria-pressed="false">Sprint</button><button id="behind">Look back</button><button id="jump">Jump</button></div>
 </div>
 <section id="menu" class="pane" hidden>
-  <h1>Oblivion <br>Line</h1>
+  <h1>The Last <br>Run</h1>
   <p>The wall behind you unmakes everything it touches. Run. Things far larger than you are watching, and they do not need you to win.</p>
   <div class="worlds" id="worlds" role="group" aria-label="Start in"></div>
-  <div class="row"><button class="go" id="play">Run</button><button class="sub" id="opt" aria-expanded="false">Settings</button><span id="wait" role="status"></span></div>
+  <div class="row"><button class="go" id="play">Run</button><button class="sub" id="opt" aria-expanded="false">Settings</button><button class="sub" id="back">Back</button><span id="wait" role="status"></span></div>
   <div class="row" id="opts" hidden>
     <label>Graphics <select id="q"><option value="auto">Automatic</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label>
     <label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
@@ -74,7 +87,16 @@ body.touch #tip{bottom:39%}#touch{position:fixed;inset:0;pointer-events:none}#to
 </section>
 <section id="pause" class="pane" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="sub" id="quit">Main menu</button></div></section>
 <section id="over" class="pane" hidden><h2 id="why"></h2><p id="res"></p><div class="row"><button class="go" id="again">Run again</button><button class="sub" id="retry"></button><button class="sub" id="home">Main menu</button></div><span id="wait2" role="status"></span></section>
-<div id="load"><h1>Oblivion<br>Line</h1><div id="lmsg">Gathering stone, bark and bone</div><i><b id="lbar"></b></i></div>
+<section id="title" aria-label="The Last Run" hidden>
+  <canvas id="haze" aria-hidden="true"></canvas>
+  <div id="art"><img id="pic" decoding="sync" draggable="false" alt="The Last Run. A hooded angel with wide white wings stands before a blood-red moon, her hands on the hilt of a sword. At her sides wait two hooded figures with red talismans hung over their faces. Dragons, eagles, scorpions and cobras close in around them. Above her, in Arabic: the last run under the moon."></div>
+  <div id="ways">
+    <button class="way" id="inf"><svg viewBox="13 22 90 52" aria-hidden="true"><path d="M58 48C50 37 44 29 35 29A19 19 0 0 0 35 67C44 67 50 59 58 48S72 29 81 29A19 19 0 0 1 81 67C72 67 66 59 58 48ZM35.5 39A9.5 9.2 0 0 0 35.5 57.4M80.5 39A9.5 9.2 0 0 1 80.5 57.4"/></svg><b>Infinite</b> <span>Run until it catches you</span></button>
+    <button class="way" id="bio"><svg viewBox="9 18 82 80" aria-hidden="true"><path d="M33.5 22.4h33v71.1h-33zM33.5 37.8h33M33.5 76.2h33M50 76.2v17.3M26 28.9 13.4 32.7V84L26 87.5zM74 28.9 86.6 32.7V84L74 87.5zM60.2 57A10.2 10.2 0 1 1 39.8 57A10.2 10.2 0 1 1 60.2 57M51.9 57A1.9 1.9 0 1 1 48.1 57A1.9 1.9 0 1 1 51.9 57"/></svg><b>Biomes</b> <span>Choose one of eight worlds</span></button>
+  </div>
+</section>
+<div id="load"><h1>The Last Run</h1><div id="lrow"><div id="lmsg">Gathering stone, bark and bone</div><i><b id="lbar"></b></i></div></div>
+<script type="module" src="src/title.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
