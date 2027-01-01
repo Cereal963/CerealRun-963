@@ -3,12 +3,12 @@ import { THREE, U, M, Glow, COMMON, W, m4, rng, lerp, smooth, clamp } from './co
 import { V3, TAU, Sew, sheet, pipe } from './limbs.js';
 import { A } from './assets.js';
 
-// ---------- many of one thing: a detailed copy close by, a plain one further off, one draw for each. o: [{x, y, z, s, ry, i: [four numbers for the shader]}]
+// ---------- many of one thing: a detailed copy close by, a plain one further off, one draw for each. o: [{x, y, z, s, ry, i: [four numbers for the shader]}], and sy where it is not as tall as it is wide
 export class Crowd {
   constructor(S, geos, mat, list, { cast = 0, layer = 0, at = 24, reach = 120, order = 0, moves = 0 } = {}) {
     Object.assign(this, { S, list, at, reach, moves, last: 1e9 }); this.im = geos.map((g, f) => { const q = g.clone(), m = new THREE.InstancedMesh(q, mat, list.length), put = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, a); return a; }; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.a = put('aI'); if (list[0].j) m.b = put('aJ'); m.frustumCulled = false; m.castShadow = !!cast && !f; m.receiveShadow = !order; if (layer) m.layers.set(layer); if (order) m.renderOrder = order; m.count = 0; S.group.add(m); S.own.push(q); return m; });
     for (const o of list) { o.m ??= new THREE.Matrix4(); this.lay(o); } }
-  lay(o) { o.m.compose(P0.set(o.x, o.y, o.z), Q0.setFromEuler(E0.set(o.rx || 0, o.ry || 0, o.rz || 0)), S0.setScalar(o.s)); }
+  lay(o) { o.m.compose(P0.set(o.x, o.y, o.z), Q0.setFromEuler(E0.set(o.rx || 0, o.ry || 0, o.rz || 0)), S0.set(o.s, o.sy ?? o.s, o.s)); }
   tick(pz, force) { // those behind you are left out. What stands still is only sorted again once you have gone a step or two
     if (!force && !this.moves && Math.abs(pz - this.last) < 1.6) return; this.last = pz; const q = this.S.detail ?? 1, near = this.at * (.35 + .65 * q), far = this.reach * (.55 + .45 * q); for (const m of this.im) m.count = 0; for (const o of this.list) { const d = pz - o.z; if (o.gone || d > far || d < -11 - o.s * .6) continue; if (this.moves) this.lay(o); const m = this.im[this.im.length > 1 && Math.hypot(d, o.x * .8) > near + o.s * .8 ? 1 : 0], i = m.count++; o.m.toArray(m.instanceMatrix.array, i * 16); m.a.setXYZW(i, ...o.i); if (m.b) m.b.setXYZW(i, ...o.j); }
     for (const m of this.im) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = m.a.needsUpdate = true; if (m.b) m.b.needsUpdate = true; } } }
