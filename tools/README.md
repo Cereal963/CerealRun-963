@@ -14,6 +14,7 @@ World names: `jungle desert ocean space heaven sunken loom grid`.
 | `marathon.py jungle 9` | Plays that many worlds in a row. `marathon.py infinite 12 77` does it in Infinite; the last number is the seed |
 | `live.py grid` | Runs the real game loop and reports errors. `live.py infinite` starts from the Infinite button |
 | `leak.py grid 3`, `leak2.py 19` | Looks for shapes that are never released |
+| `waste.py 50` | The Bone Waste on that many levels: who is on the ribs, whether anything touches what it should not, and a skull for every dart. `waste.py 30 1.2 8 low` sets the difficulty, the running speed and the quality |
 | `tris2.py desk high grid` | Triangle counts (`desk`/`touch`, `high`/`low`) |
 | `ui.py`, `fit.py` | Captures of every screen; menu overflow at several screen sizes |
 | `logs.py 1-20` | The Drowned Wood: compares the wood you can see with the wood that holds you on every log, and lands on them in every way. Ends with OK or NOT OK |
