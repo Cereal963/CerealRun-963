@@ -16,6 +16,8 @@ World names: `jungle desert ocean space heaven sunken loom grid`.
 | `leak.py grid 3`, `leak2.py 19` | Looks for shapes that are never released |
 | `tris2.py desk high grid` | Triangle counts (`desk`/`touch`, `high`/`low`) |
 | `ui.py`, `fit.py` | Captures of every screen; menu overflow at several screen sizes |
+| `logs.py 1-20` | The Drowned Wood: compares the wood you can see with the wood that holds you on every log, and lands on them in every way. Ends with OK or NOT OK |
+| `ravine.py 240 20` | The Drowned Wood: one ravine in each of that many levels at every difficulty, a way over from every moment, the real player on every jump and on that many crossings, both ways to die, the laser. Ends with OK or NOT OK |
 | `order.py 200` | Checks the random orders of that many Infinite runs |
 | `title.py`, `title.py 1920x1080` | The title at 13 screen sizes: whether the real buttons lie on the painted ones, and captures |
 | `view.py out.jpg 300 300 visage` | Looks at one model from four sides |

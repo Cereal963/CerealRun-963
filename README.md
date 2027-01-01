@@ -66,7 +66,18 @@ src/                Game code
   hunters.js        The Black Tide: the shark hunters, how they move, and their harpoons
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
-  flora.js          The flowers of The Drowned Wood
+  logs.js           The Drowned Wood: every log you can stand on, solid exactly where there is wood
+  roots.js          The Drowned Wood: the roots that strike across the path
+  bloomkin.js       The Drowned Wood: the people who flowered
+  hollows.js        The Drowned Wood: the faces in the trees, and the eyes
+  blossoms.js       The Drowned Wood: the two giant flowers beyond the lake, and what has
+                    grown on the giant who was there before them
+  thicket.js        The Drowned Wood: the giant plants along both sides, and what flies and
+                    drifts around them
+  barkfolk.js       The Drowned Wood: the walking trees and the mandrakes
+  ravine.js         The Drowned Wood: the ravine and the trap-pads, exactly one in every level
+  murmurs.js        The Drowned Wood: the voices of the roots, the flowers, the traps and the walking trees
+  flora.js          The flowers of The Drowned Wood, and whose turn it is to attack
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
   pilgrims.js, jiangshi.js, limbs.js
                     The Crimson Ascent: the pilgrims who rise, the dead who hop, and
