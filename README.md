@@ -66,6 +66,7 @@ src/                Game code
   hunters.js        The Black Tide: the shark hunters, how they move, and their harpoons
   assets.js, scenery.js, titans.js, sky.js
                     Models, landmarks, giant creatures and skies
+  logs.js           The Drowned Wood: every log you can stand on, solid exactly where there is wood
   flora.js          The flowers of The Drowned Wood
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
   pilgrims.js, jiangshi.js, limbs.js
