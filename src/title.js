@@ -1,13 +1,13 @@
 // The opening screen: one painting, with the two ways into the game painted on it. The buttons are real, and lie exactly over the painted ones.
-const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), W = 2880, H = 1800;   // the painting. Every length "in the painting" is in its own pixels
-const KEEP = { x: 440, y: 16, w: 2000, h: 1744 };   // in the painting: the title, in both its scripts, and the two buttons. This much is never cut off
+const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), W = 3200, H = 1800;   // the painting. Every length "in the painting" is in its own pixels
+const KEEP = { x: 600, y: 16, w: 2000, h: 1744 };   // in the painting: the title, in both its scripts, and the two buttons. This much is never cut off
 const FOOT = 1574, TALL = 144;   // in the painting: where the title ends and the buttons begin, and how tall those are
 
 // Two copies of the painting are kept, one half the size of the other. The small one is enough where it would hardly be enlarged, and on any phone. s: how large one pixel of the painting is, q: screen pixels to a CSS pixel
-const half = (s, q) => s * W * Math.min(q, 2) < (q < 2 ? 1464 : 1600);
+const half = (s, q) => s * W * Math.min(q, 2) < (q < 2 ? 1627 : 1778);
 // The painting's scan lines come every six pixels. Where one lands on nearly, but not quite, a whole number of screen pixels, they beat against the screen in slow waves.
 // So near a whole number the painting is drawn at exactly that size, or a little further away from it. The full copy, drawn large, has no such trouble
-const steady = (s, q) => { const d = Math.max(160, s * W * q), k = Math.round(d / 480) * 480; return Math.round((!half(s, q) && d > 2000 || Math.abs(d - k) > 72 ? d : d * 1.015 >= k ? k : k - 72) / 8) * 8 / W / q; };
+const steady = (s, q) => { const d = Math.max(178, s * W * q), k = Math.round(d * 6 / W) * W / 6; return Math.round((!half(s, q) && d > 2222 || Math.abs(d - k) > 80 ? d : d * 1.015 >= k ? k : k - 80) / 8) * 8 / W / q; };
 
 // Where everything goes on this screen. s: how large one pixel of the painting is. x1: how much of its width is sharp. bw, bh: the large buttons, for when the painted ones would be too small to press
 function layout() {
@@ -49,7 +49,7 @@ function haze({ s, x, y, vw, vh }) {
 // Only the copy this screen needs is fetched, and it is never shown before it is whole
 let have = 0;
 async function load({ s, q } = layout()) {
-  const n = half(s, q) ? 1440 : 2880; if (n <= have) return; const old = have; have = n;
+  const n = half(s, q) ? 1600 : 3200; if (n <= have) return; const old = have; have = n;
   try { const i = new Image(); i.src = `assets/ui/the-last-run-${n}.webp`; await i.decode(); if (n < have) return; $('pic').src = i.src; await $('pic').decode(); } catch (e) { have = old; throw e; }
 }
 
