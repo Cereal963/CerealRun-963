@@ -16,6 +16,8 @@ import { mk, grp, solid, deep } from './world.js';
 import { flora } from './flora.js';
 import { hollows } from './hollows.js';
 import { blossoms, adorn, hollowsOf, HOLLOW } from './blossoms.js';
+import { plots, thicket } from './thicket.js';
+import { barkfolk } from './barkfolk.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), one = (g, m, o = {}) => asset([{ geo: g, mat: m }], o);
 const STILL = new Set(['ground', 'hurdle', 'pulse', 'gap', 'bridge', 'crumble', 'roll']);
 
@@ -60,6 +62,7 @@ function* wood(S, sc, H, X, river, abyss, road) {
   const mm = [], sh = []; for (let i = 0; i < 46; i++) { const z = zr(4, 60), rv = river(z) > .5; mm.push([r.range(-34, 34), rv ? .3 : 1.6 + r() * 3, z, r.range(11, 21), rv ? .42 : .18]); } for (const s of S.sets) if (s.lanes[0] && deep(s.lanes[0])) for (let i = 0; i < 9; i++) mm.push([r.range(-26, 26), r.range(-10, -4), -(s.i0 + r() * s.n) * L, r.range(16, 26), .7]);
   for (let i = 0; i < 26; i++) { const x = r.range(-300, 90), z = z1 - r.range(20, 230); if (Math.hypot(x + 110, z - z1 + 20) > 85) mm.push([x, r.range(-6, 14), z, r.range(60, 120), .22]); } for (let i = 0; i < 34; i++) sh.push([r.range(-20, 20), r.range(3.5, 7), zr(0, 34), r.range(.7, 2.6), r.range(13, 20), r.range(.25, .7)]); G.add(mist(mm)); if (!S.volumetric) G.add(shafts(sh)); yield;
   { const own = new Set([...tr, ...A.arcs || []]), skin = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), big = []; for (const e of sc.b.values()) if (own.has(e.asset)) for (const m of e.m) { const me = new THREE.Mesh((e.asset.far || e.asset.parts)[0].geo, skin); me.matrixWorld.copy(m); me.matrixAutoUpdate = false; big.push({ x: m.elements[12], z: m.elements[14], me }); } yield* flora(S, sc, H, { river, abyss, big }); }
+  const spot = plots(S, sc, H, { trees: [...T, ...E], veil, calm, abyss }); yield* barkfolk(S, H, spot); yield* thicket(S, spot);
 }
 
 // ---------- The Bone Waste

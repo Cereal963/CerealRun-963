@@ -25,15 +25,15 @@ function* face(i) {
   return K[i] = S.done();
 }
 
+// inside a hollow there is no geometry at all: each ray is followed to the back of a hole that is not there, past a light that is. G: towards the eye, seen from the hollow. u: where on it, in widths. sd: its own number. op: how awake. g: colour
+export const PIT = 'vec3 pit(vec3 G,vec2 u,float sd,float op,vec3 g){ vec3 v=-normalize(G), o=vec3(u,0.), oc=o-vec3(0.,0.,-.55); float b=dot(oc,v), h=b*b-dot(oc,oc)+1.95; vec3 w=o+v*(-b+sqrt(max(h,0.))); vec2 to=clamp(-v.xy/max(-v.z,.35),-1.1,1.1)*.34+.05*vec2(sin(uTime*.6+sd*30.),cos(uTime*.47+sd*17.)); vec3 L=vec3(to,-.80); float d=length(cross(L-o,v)), n=texture2D(uNoise,w.xy*.5+w.z*.3+sd).r, br=.90+.10*sin(uTime*1.3+sd*50.), wl=1./(.10+dot(w-L,w-L)*2.6); return g*op*op*br*(8.*exp(-d*d*24.)+.42*exp(-d*4.2)+wl*.060*(.15+1.5*n))+vec3(.006,.0055,.004)*smoothstep(-.9,.15,w.z)*n; } vec3 foxfire(float sd){ return mix(vec3(.30,1.15,.13),vec3(.55,1.05,.10),fract(sd*7.7)); }';
 // ---------- aI: [how awake, a number of its own, how round the tree is here, how bright]. Asleep, the roots lie shut over the hollow
 let mat = null; const wood = () => mat ??= M({ roughness: 1 }, { vao: 1, tri: { wall: 'bark', top: 'moss', s: 2.3, ts: 2.2, obj: 1, lo: .34, hi: .86, tint: 0xb3a88f, topTint: 0x9ab36c, bump: 1.7 },
   vhead: 'attribute float aX; attribute vec4 aW,aI; varying vec2 vU2; varying vec3 vG; varying vec4 vJ; varying float vX,vC;',
   vert: '{ vec3 p=position; float sh=1.-aI.x; p.xy+=aW.yz*aW.x*sh*(.80+.03*sin(uTime*.8+aI.y*40.+p.y)); p.z+=aW.x*sh*.10; float Rb=max(aI.z,1.6), th=p.x/Rb, cs=cos(th), sn=sin(th); p.x=(Rb+p.z)*sn; p.z=(Rb+p.z)*cs-Rb; objectNormal=vec3(objectNormal.x*cs+objectNormal.z*sn,objectNormal.y,objectNormal.z*cs-objectNormal.x*sn); wP=iM*vec4(p,1.); mat3 R=mat3(normalize(iM[0].xyz),normalize(iM[1].xyz),normalize(iM[2].xyz)); vG=transpose(R)*(cameraPosition-wP.xyz); vG=vec3(vG.x*cs-vG.z*sn,vG.y,vG.z*cs+vG.x*sn); vX=aX; vU2=uv; vJ=aI; vC=aW.x; }',
-  head: 'varying vec2 vU2; varying vec3 vG; varying vec4 vJ; varying float vX,vC;',
+  head: `varying vec2 vU2; varying vec3 vG; varying vec4 vJ; varying float vX,vC; ${PIT}`,
   color: '{ if(vX>.5) diffuseColor.rgb=vec3(.0015); }',
-  // inside there is no geometry at all: each ray is followed to the back of a hollow that is not there, past a light that is
-  emit: `{ float op=vJ.x; vec3 g=mix(vec3(.30,1.15,.13),vec3(.55,1.05,.10),fract(vJ.y*7.7))*vJ.w; if(vX>.5){ vec3 v=-normalize(vG), o=vec3(vU2,0.), oc=o-vec3(0.,0.,-.55); float b=dot(oc,v), h=b*b-dot(oc,oc)+1.95; vec3 w=o+v*(-b+sqrt(max(h,0.))); vec2 to=clamp(-v.xy/max(-v.z,.35),-1.1,1.1)*.34+.05*vec2(sin(uTime*.6+vJ.y*30.),cos(uTime*.47+vJ.y*17.)); vec3 L=vec3(to,-.80); float d=length(cross(L-o,v)), n=texture2D(uNoise,w.xy*.5+w.z*.3+vJ.y).r, br=.90+.10*sin(uTime*1.3+vJ.y*50.);
-      float wl=1./(.10+dot(w-L,w-L)*2.6); totalEmissiveRadiance+=g*op*op*br*(8.*exp(-d*d*24.)+.42*exp(-d*4.2)+wl*.060*(.15+1.5*n))+vec3(.006,.0055,.004)*smoothstep(-.9,.15,w.z)*n; }
+  emit: `{ float op=vJ.x; vec3 g=foxfire(vJ.y)*vJ.w; if(vX>.5) totalEmissiveRadiance+=pit(vG,vU2,vJ.y,op,g);
     else totalEmissiveRadiance+=g*op*op*.10*pow(vC,4.)*(.2+.8*(1.-vK.x)); }` });
 
 // ---------- carriers: [{x, z, s, m: matrix, geo, h: lowest and highest a face may sit}]. The level is cut into nine stretches, and every stretch gets its share

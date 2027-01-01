@@ -72,6 +72,9 @@ src/                Game code
   hollows.js        The Drowned Wood: the faces in the trees, and the eyes
   blossoms.js       The Drowned Wood: the two giant flowers beyond the lake, and what has
                     grown on the giant who was there before them
+  thicket.js        The Drowned Wood: the giant plants along both sides, and what flies and
+                    drifts around them
+  barkfolk.js       The Drowned Wood: the walking trees and the mandrakes
   murmurs.js        The Drowned Wood: the voices of the roots, the flowers, the traps and the walking trees
   flora.js          The flowers of The Drowned Wood, and whose turn it is to attack
   puppets.js        The giant puppets of The Endless Loom, and what they weave and throw
