@@ -1,4 +1,4 @@
-# Oblivion Line
+# The Last Run
 
 First-person browser runner in Three.js: run, sprint and jump through eight worlds while a laser wall erases everything behind you. No build step, no CDN.
 
@@ -13,7 +13,7 @@ First-person browser runner in Three.js: run, sprint and jump through eight worl
 
 ## Adding a world
 1. Write `src/<name>.js` in the shape of `src/grid.js` (the newest example).
-2. Import it in `src/world.js` and add it to `DEF`. The play order and menu follow from that.
+2. Import it in `src/world.js` and add it to `DEF`. The play order, the menu and Infinite's shuffle follow from that. The title artwork has "eight worlds" painted on it.
 3. Sculpt its models in `tools/sculpt/<name>.py`, add them to `PACK` in `lod.py`, and run `lod.py`.
 
 ## Before merging
@@ -24,6 +24,8 @@ Run `tools/bot.py` and `tools/live.py` on the worlds you touched, and look at ca
 - In worlds with a mirror floor, swap the reflection texture out before the mirror pass.
 - Heavy crowds need mid and far copies through `lod.py`.
 - Worlds download on demand; Run is disabled while one downloads.
+- The game used to be called Oblivion Line. Players' settings and scores are saved under names that start with `oblivion.`, so keep those.
+- `assets/ui/` is the owner's artwork: never redraw, recolour, crop or lossily compress it. `src/title.js` places the real buttons as percentages of it. `tools/title.py` checks them at every screen size.
 
 ## Open
 - Not yet checked: speed on a real graphics card or phone, sound by ear, difficulty from real play.
