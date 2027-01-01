@@ -9,13 +9,14 @@ import { initFX, fx } from './fx.js';
 import { Laser } from './laser.js';
 import { Player, RUN } from './player.js';
 import { Sound } from './audio.js';
+import { HEARD, WARNS } from './murmurs.js';
 import { Deal } from './order.js';
 import { artReady, showArt } from './title.js';
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
 document.body.classList.toggle('touch', touch);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('oblivion.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oblivion.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ q: 'auto', sens: 1, fov: 66, snd: true, mot: !matchMedia('(prefers-reduced-motion:reduce)').matches, world: 'jungle' }, store.get('opt', {}));
-const WHY = { drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', bitten: 'It closed over you', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', gunned: 'Shot from the dark', sandshot: 'Scoured to the bone', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
+const WHY = { drown: { jungle: 'The water keeps you', desert: 'Swallowed', ocean: 'Lost at sea' }, swept: 'Carried off', void: 'It lets you fall', fell: 'You fell', laser: 'Unmade', boulder: 'Crushed', wheel: 'Broken on the wheel', mine: 'Crushed', ray: 'Taken', ram: 'Impaled', axe: 'Cleaved', anchor: 'Crushed', worm: 'Devoured', eel: 'Devoured', lightning: 'Struck down', plasma: 'Burned hollow', geyser: 'Burned hollow', spores: 'You breathed it in', bitten: 'It closed over you', sword: 'Cleaved', hand: 'Swatted', tentacle: 'Crushed', root: 'Crushed', gunned: 'Shot from the dark', sandshot: 'Scoured to the bone', arrow: 'Pierced', roller: 'Crushed', column: 'Crushed' };
 const Q = { low: { msaa: 0, fxaa: true, ao: false, rays: true, vol: false, refl: false, shadow: 1024, max: 1.6, lod: .35 }, med: { msaa: 2, fxaa: true, ao: true, rays: true, vol: true, refl: false, shadow: 1536, max: 1.3, lod: .7 }, high: { msaa: 4, ao: true, rays: true, vol: true, vdiv: 3, refl: true, shadow: 2048, max: 1.5, lod: 1 } };
 WHY.harpooned = 'Taken on the line';
 
@@ -67,6 +68,7 @@ const EV = { blade: [13, .25], windup: [26, .2], slam: [44, 2.4], draw: [24, 0],
 const LOUD = new Set(['windup', 'slam', 'draw', 'rumble', 'jet', 'thud', 'blade', 'swell', 'rear']);   // sounds that mean something is about to hurt
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 Object.assign(EV, { shUpArm: [50, 0], shThrow: [50, .2], shBy: [6, .5], shStick: [24, .8], shWet: [26, 0], shReel: [26, 0], shDive: [46, 0], shUp: [46, 0] }); LOUD.add('shUpArm');   // the hunters of The Black Tide
+Object.assign(EV, HEARD); for (const k of WARNS) LOUD.add(k);   // what is new in The Drowned Wood
 function events() {
   const g = player; for (const e of cur.events) {
     const dx = e.x - g.x, dz = e.z - g.z, d = Math.hypot(dx, dz), y = look.yaw, pan = clamp((dx * Math.cos(y) - dz * Math.sin(y)) / (d + 3), -.9, .9);
