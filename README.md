@@ -59,6 +59,11 @@ src/                Game code
   looming.js        The Bone Waste: the hooded giants hanging in the air
   brood.js          The Bone Waste: the scorpions, where they sit, and the sand they throw
   crawl.js          The Bone Waste: the centipedes, their trails, and the one that leaps the path
+  ribs.js           The Bone Waste: the great ribs, measured, so that what lives on them never
+                    sinks in or hangs in the air
+  climbers.js       The Bone Waste: the giant centipedes that live on the ribs
+  vultures.js       The Bone Waste: the vulture skulls that spit the darts
+  skulls.js         The Bone Waste: the skulls far out in the dunes
   sunken.js, heaven.js, loom.js, grid.js
                     The Temple Below, The Crimson Ascent, The Endless Loom, The Dead Signal
   tide.js, deep.js  The Black Tide: storm, whirlpool and wrecks, and its two sea monsters
