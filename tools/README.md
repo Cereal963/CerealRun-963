@@ -18,6 +18,7 @@ World names: `jungle desert ocean space heaven sunken loom grid`.
 | `ui.py`, `fit.py` | Captures of every screen; menu overflow at several screen sizes |
 | `logs.py 1-20` | The Drowned Wood: compares the wood you can see with the wood that holds you on every log, and lands on them in every way. Ends with OK or NOT OK |
 | `ravine.py 240 20` | The Drowned Wood: one ravine in each of that many levels at every difficulty, a way over from every moment, the real player on every jump and on that many crossings, both ways to die, the laser. Ends with OK or NOT OK |
+| `crossings.py 200 20` | The long crossings: that many levels of each world planned (one great and one medium crossing, everything else as it was), that many built and crossed at three difficulties. A way over from every moment, the longest wait, whether everything solid can be seen, and how often an average, a slow and a good model player make it with the laser on. `crossings.py 200 20 grid 4` takes one world. Ends with OK or NOT OK |
 | `order.py 200` | Checks the random orders of that many Infinite runs |
 | `title.py`, `title.py 1920x1080` | The title at 13 screen sizes: whether the real buttons lie on the painted ones, and captures |
 | `view.py out.jpg 300 300 visage` | Looks at one model from four sides |
