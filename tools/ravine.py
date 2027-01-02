@@ -5,7 +5,7 @@ def say(ok,*a):
     global bad; bad|=not ok; print('  ' if ok else '  WRONG:',*a,flush=True)
 with sync_playwright() as p:
     b,pg=open_page(p,320,180); pg.wait_for_function('window.READY',timeout=280000); pg.evaluate("GAME.snap({b:'jungle',seed:1})"); pg.add_script_tag(content=open(HERE+'/ravine.js').read()); pg.evaluate("RAVINE().then(()=>1)")
-    r=pg.evaluate("([n,D])=>{ const o=[]; for(let s=1;s<=n;s++) for(const d of D){ const q=RV.plan(s,d); o.push([s,d,q.bad,q.at,q.n]); } return o; }",[n,D]); w=[x for x in r if x[2]]; print('ONE IN EVERY LEVEL'); say(not w,f'{len(r)} levels planned, {len(w)} without exactly one good ravine',w[:4]); print('   starts at lane',min(x[3] for x in r),'to',max(x[3] for x in r),'of 36 | width in lanes:',{k:sum(x[4]==k for x in r) for k in(4,5,6)})
+    r=pg.evaluate("([n,D])=>{ const o=[]; for(let s=1;s<=n;s++) for(const d of D){ const q=RV.plan(s,d); o.push([s,d,q.bad,q.at,q.n,q.long]); } return o; }",[n,D]); w=[x for x in r if x[2]]; print('ONE IN EVERY LEVEL'); say(not w,f'{len(r)} levels planned, {len(w)} without exactly one good ravine',w[:4]); print('   starts at lane',min(x[3] for x in r),'to',max(x[3] for x in r),f'of {min(x[5] for x in r)}-{max(x[5] for x in r)} | width in lanes:',{k:sum(x[4]==k for x in r) for k in(4,5,6)})
     print('A WAY OVER, BY DIFFICULTY'); J=dict(tries=0,made=0,far=0,bad=[]); X=[]; E=dict(eaten=0,early=0,other=[],mouth=0,mouths=0); soon=99; fell=set()
     for d in D:
         W=[]; m=n//len(D)+1 if d not in(0,1.8) else max(c,n//len(D)+1)

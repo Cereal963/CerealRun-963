@@ -29,8 +29,8 @@ const LAID = m4(0, 0, 0, 0, 0, Math.PI / 2), ALONG = m4(0, 0, 0, 0, Math.PI / 2)
 const K = {};
 const drifts = () => K.drift ??= [4.5, 5.9, 7.5].map((len, i) => { const geo = bole(len, .66, { nu: Math.round(len * 3.4), nv: 24, flat: .47, wide: 1.27, seed: 70 + i, stubs: 4 }); return { geo, len, shape: relief(geo, LAID, .8) }; });
 // one that floats: the group is what moves, the log rolls a little inside it. wood(x, z): how high it is there now
-export function drift(r, mk, grp, foam) {
-  const d = r.pick(drifts()), m = mk(d.geo, MAT.log), up = d.shape.top; m.rotation.z = Math.PI / 2; m.position.y = .07 - up; return { o: grp(m, foam(d.len / 2, .5, -.71)), hw: d.shape.hw, hd: d.shape.hd, y: .07, roll: m,
+export function drift(r, mk, grp, foam, size) {   // size: 1 for the middle one
+  const d = size ? drifts()[size < .93 ? 0 : size < 1.1 ? 1 : 2] : r.pick(drifts()), m = mk(d.geo, MAT.log), up = d.shape.top; m.rotation.z = Math.PI / 2; m.position.y = .07 - up; return { o: grp(m, foam(d.len / 2, .5, -.71)), hw: d.shape.hw, hd: d.shape.hd, y: .07, roll: m, crown: up, sized: 1,
     wood(x, z) { const a = this.roll.rotation.x, dx = x - this.x, dz = z - this.z, h = d.shape.at(dx, dz - up * a); return h < -90 ? -99 : this.top - up + h + dx * this.o.rotation.z - dz * a; } };
 }
 // the one over the drop, lying from z0 (near) to z1 (far)

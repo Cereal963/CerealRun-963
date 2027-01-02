@@ -33,7 +33,7 @@ export class Volley { // one pool for the whole section. Each thing thrown flies
 export function safe(S, P) { const i = Math.round(-P.z / L), l = S.lane(i), n = S.lane(i + 1); return !l || !solid(l) || !!P.on || (!P.ground && !!n && !solid(n)); }   // on a bridge, a platform, or over a gap
 // who may attack, and when. Two at most, never two kinds together, and long breaths between
 export class Director {
-  constructor(S) { this.S = S; this.now = []; this.next = 0; this.run = 0; const s = S.s0; this.quiet = new Set(); for (const l of S.lanes) if (l.i < s + 6 || l.i > S.end - 3) this.quiet.add(l.i); }
+  constructor(S) { this.S = S; this.now = []; this.next = 0; this.run = 0; const s = S.s0; this.quiet = new Set(); for (const l of S.lanes) if (l.i < s + 6 || l.i > S.end - 3 || [-1, 0, 1].some(k => S.lane(l.i + k)?.set?.drifts)) this.quiet.add(l.i); }   // nor at a long crossing, or while you look at one, or as you step off it
   calm(P) { return this.quiet.has(Math.round(-P.z / L)); }
   free(t, kind, a, b) { this.now = this.now.filter(o => o.b > t && !o.off); return t > this.next - (kind === 'bite' ? 1.1 : 0) && this.now.length < 2 && this.now.every(o => kind !== 'bite' && o.kind === kind ? Math.abs(o.a - a) > .45 : a > o.b + .75 || b < o.a - .75); }
   start(t, c, kind, a, b) { const d = this.S.d, o = { c, kind, a, b }; this.now.push(o); this.run++; this.next = t + (this.run % 3 ? lerp(2.3, .9, clamp(d / 1.8)) : lerp(6, 3.2, clamp(d / 1.8))); c.job = o; return true; }   // every third attack is followed by a longer silence

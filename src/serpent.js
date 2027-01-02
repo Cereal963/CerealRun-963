@@ -92,17 +92,17 @@ export class Serpent {
   }
 }
 
-// ---------- the ways they take, as [x, y, z] with z from the end of the path (the start is at +130). The first is the great one: it goes round the whole of the path, close on the left, low on the right, over the gate
+// ---------- the ways they take, as [x, y, z] with z from the end of the path (the start is at +130, and is moved as far as the level is long). The first is the great one: it goes round the whole of the path, close on the left, low on the right, over the gate
 const WAYS = [
   [[-43, 45, -11], [-37, 21, 22], [-31, 8, 62], [-34, 2, 104], [-34, -20, 148], [-4, -42, 172], [34, -28, 156], [41, -4, 118], [38, 0, 78], [40, 2, 36], [50, 24, -6], [40, 56, -40], [4, 78, -50], [-36, 62, -46]],
   [[-64, 32, -40], [-104, 48, -104], [-88, 70, -186], [-24, 84, -232], [50, 66, -226], [112, 40, -172], [118, 10, -112], [76, -7, -68], [18, 4, -58], [-32, 14, -60]],
   [[150, 62, 40], [74, 80, 66], [0, 78, 82], [-74, 80, 96], [-134, 54, 86], [-142, -24, 56], [-82, -66, 40], [0, -76, 30], [84, -62, 20], [146, -12, 16]],
 ];
-export function ways(S, extra = []) { const w = WAYS.map(p => new Way(p.map(([x, y, z]) => V(x, y, S.z1 + z)))).concat(extra); S.chart = chart(w); S.own.push(S.chart); return w; }
+export function ways(S, extra = []) { const far = (S.z0 - S.z1) / 130, w = WAYS.map(p => new Way(p.map(([x, y, z]) => V(x, y, S.z1 + z * (z > 0 ? far : 1))))).concat(extra); S.chart = chart(w); S.own.push(S.chart); return w; }
 export function* serpents(S, W, X) {
   yield* serpentBust(S.detail < .5); const q = X.r; const L = S.serpents = []; L.push(new Serpent(S, { way: W[0], row: 0, L: 372, R: 4.1, coat: 'sun', crown: 1.35, d: W[0].len * .905, v: 20 })); yield; L.push(new Serpent(S, { way: W[1], row: 1, L: 176, R: 2.3, coat: 'jade', crown: 1, d: W[1].len * q.range(.55, .75), v: 13 })); yield; L.push(new Serpent(S, { way: W[2], row: 2, L: 236, R: 2.9, coat: 'blood', crown: 1.1, d: W[2].len * q.range(.86, .98), v: 15 })); yield;
   const g = L[0], from = g.s; let idle = 0;
-  S.actors.push((t, dt, pz, k) => { const eye = S.pl?.cam?.position; idle += dt; for (const w of L) { if (w.hold) continue; let v = w.v * (1 + .22 * Math.sin(t * .23 + w.row * 2.1)); if (w === g) v = 7 + clamp((from + k * 520 + idle * 3 - w.s) / 2.6, 0, 27); w.s += v * dt; const P = S.pl, d = P ? Math.hypot(w.pos.x - P.x, w.pos.y - P.y - 1.6, w.pos.z - P.z) : 999; w.d = d; w.pose(t, dt, eye, smooth(150, 60, d)); } });
+  S.actors.push((t, dt, pz, k) => { const eye = S.pl?.cam?.position; idle += dt; for (const w of L) { if (w.hold) continue; let v = w.v * (1 + .22 * Math.sin(t * .23 + w.row * 2.1)); if (w === g) v = 7 + clamp((from + k * 4 * (S.z0 - S.z1) + idle * 3 - w.s) / 2.6, 0, 27); w.s += v * dt; const P = S.pl, d = P ? Math.hypot(w.pos.x - P.x, w.pos.y - P.y - 1.6, w.pos.z - P.z) : 999; w.d = d; w.pose(t, dt, eye, smooth(150, 60, d)); } });
 }
 // ---------- their voice: two clay flutes as long as a street, breath and all, and then every feather settling back into place
 Object.assign(Sound.prototype, {
