@@ -22,7 +22,7 @@ export class Player {
     const run = inp.sprint && f > .35 && !this.winded && !this.climb; if (run) { this.st -= 18 * dt; this.rest = 0; } else { this.rest += dt; if (this.rest > .4) this.st += (mv > .1 ? 25 : 36) * dt; } if (this.st <= 0) { this.st = 0; if (!this.winded) { this.winded = true; this.snd.winded(); } } if (this.winded && this.st > 30) this.winded = false; this.st = Math.min(100, this.st); this.run = damp(this.run, run ? 1 : 0, 7, dt);
     if (this.climb) return this.hoist(dt, sec, laserZ);
     // carried by whatever is underfoot
-    if (this.ground && this.on) { this.x += this.on.dx || 0; }
+    if (this.ground && this.on) { this.x += this.on.dx || 0; this.z += this.on.dz || 0; }
     const sp = (run ? SPRINT : RUN * (f < -.1 ? .72 : 1)) * mv * (this.wet > 0 ? .62 : 1), k = this.ground ? (mv > .05 ? 11 : 13) : 3.4; this.vx = damp(this.vx, dx * sp, k, dt); this.vz = damp(this.vz, dz * sp, k, dt); if (!this.ground) this.cx *= Math.exp(-dt * .9);
     const ox = this.x, oz = this.z; this.bumped = 0; this.x += (this.vx + this.cx) * dt; this.z += this.vz * dt; if (this.z > sec.z0 + 7) this.z = sec.z0 + 7; sec.push(this, .34, this.y); if (this.bumped) { const q = 1 / Math.max(dt, .001); this.vx = lerp(this.vx, clamp((this.x - ox) * q - this.cx, -10, 10), .6); this.vz = lerp(this.vz, clamp((this.z - oz) * q, -10, 10), .6); }
     // jump, with a little grace either side of the edge

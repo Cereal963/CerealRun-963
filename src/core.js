@@ -17,7 +17,7 @@ export const U = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunColor: { value: new THREE.Color(1, 1, 1) },
   uGobo: { value: new THREE.Vector3(0, 0.05, 0.01) },       // dappled light: strength, scale, drift. 2 and up: light through water
   uEcl: { value: new THREE.Vector4(0, 0, 0, 0) },           // the shadow of something passing overhead: x, z, heading, size
-  uWind: { value: new THREE.Vector2(1, 0.3) }, uWet: { value: -100 }, uMael: { value: new THREE.Vector4(0, 1e5, 1, 0) },
+  uWind: { value: new THREE.Vector2(1, 0.3) }, uWet: { value: -100 }, uMael: { value: new THREE.Vector4(0, 1e5, 1, 0) }, uRogue: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1e5, 0, 4.6)) },   // uRogue: single waves above the rest: x, z, height, how long
   uNoise: { value: null }, uSkyCube: { value: null }, uFill: { value: new THREE.Color() },   // uFill: faint light that travels with you
 };
 
@@ -46,10 +46,11 @@ export { lerp };
 
 // ---------- ocean surface, identical on CPU and GPU so rafts sit exactly on the waves
 export const WAVES = [[.10, .17, 1.05, .46], [-.21, .13, 1.35, .30], [.33, .29, 1.9, .16], [-.12, .52, 2.4, .10], [.71, -.35, 3.0, .055]];
+export const rogue = { v: U.uRogue.value }; const rogueH = (x, z) => { let h = 0; for (const R of rogue.v) { const b = (z - R.y) / 3.4; if (!R.z || b * b > 9) continue; const a = (x - R.x) / R.w; h += R.z * Math.exp(-a * a - b * b); } return h; };
 export function waveH(x, z, t) {
   const far = 1 + smooth(16, 60, Math.abs(x)) * 1.6; let h = 0;
   for (const [kx, kz, w, a] of WAVES) h += a * (Math.exp(Math.sin(kx * x + kz * z + w * t) - 1) - .45) * 1.9;
-  return h * far;
+  return h * far + rogueH(x, z);
 }
 const SWELLS = [[.0190, .0098, .42, 11.5], [-.0121, .0235, .47, 8.5], [.0470, -.0290, .74, 4.4], [-.0830, .0910, 1.10, 2.0]];   // [x, z, speed, height]
 export function maelY(x, z) { const M = U.uMael.value, dz = z - M.y, R = M.z, u = Math.hypot(x - M.x, dz) / R; return u > 2.1 ? 0 : Math.max(0, R - dz) * .54 * (1 - smooth(1, 2.1, u)) + R * .025 * Math.exp(-Math.pow((u - 1) * 6.5, 2)) - (u < 1 ? R * M.w * (1 / (u * u * 5 + .12) - .1953) * .1229 : 0); }   // the slope of the whirlpool on the CPU, for arms that lie across it
@@ -58,11 +59,11 @@ export function swellH(x, z, t) { // the same swells on the CPU, for what floats
   return waveH(x, z, t) + h * Math.max(smooth(34, 130, Math.abs(x)), smooth(M.y + 440, M.y + 350, z)) * (1 - .75 * smooth(M.z * 1.25, M.z * .9, r));
 }
 export const waveGLSL = `
-uniform vec4 uMael; // the whirlpool: x, z, radius, how deep. It leans toward you, so that you can see down into it
+uniform vec4 uRogue[4]; uniform vec4 uMael; // the whirlpool: x, z, radius, how deep. It leans toward you, so that you can see down into it
 float maelH(vec2 p){ vec2 d=p-uMael.xy; float R=uMael.z, r=length(d), u=r/R; if(u>2.1) return 0.; float y=max(0.,R-d.y)*.54*(1.-smoothstep(1.,2.1,u)); float a=atan(d.y,d.x); y+=R*.034*exp(-pow((u-1.)*6.5,2.))*(.75+.35*sin(a*5.+u*7.)+.25*sin(a*11.-u*9.+uTime*.21)); if(u<1.) y-=R*uMael.w*(1./(u*u*5.+.12)-.1953)*.1229; return y; }
 vec3 waveHN(vec2 p,float t){ float far=1.+smoothstep(16.,60.,abs(p.x))*1.6; float h=0.; vec2 g=vec2(0.);
 ${WAVES.map(([kx, kz, w, a]) => `{float s=${kx.toFixed(3)}*p.x+${kz.toFixed(3)}*p.y+${w.toFixed(3)}*t; float e=exp(sin(s)-1.); h+=${a.toFixed(3)}*(e-.45)*1.9; g+=${a.toFixed(3)}*1.9*e*cos(s)*vec2(${kx.toFixed(3)},${kz.toFixed(3)});}`).join('\n')}
-vec3 o=vec3(h,g)*far; float m=max(smoothstep(34.,130.,abs(p.x)),smoothstep(uMael.y+440.,uMael.y+350.,p.y)); if(m>0.){ // out here, past anything you can stand on, the swells are the size of houses. They bend toward the whirlpool
+vec3 o=vec3(h,g)*far; for(int i=0;i<4;i++) if(uRogue[i].z>0.){ vec2 k=vec2(uRogue[i].w,3.4), q=(p-uRogue[i].xy)/k; float e=uRogue[i].z*exp(-dot(q,q)); o+=vec3(e,-2.*e*q/k); } float m=max(smoothstep(34.,130.,abs(p.x)),smoothstep(uMael.y+440.,uMael.y+350.,p.y)); if(m>0.){ // out here, past anything you can stand on, the swells are the size of houses. They bend toward the whirlpool
   vec2 d=p-uMael.xy; float r=length(d), a=1.5*exp(-max(r-uMael.z,0.)/170.), c=cos(a), s=sin(a); mat2 R=mat2(c,s,-s,c); vec2 q=R*d; vec3 b=vec3(0.);
 ${SWELLS.map(([kx, kz, w, a]) => `  { vec2 k=vec2(${kx.toFixed(4)},${kz.toFixed(4)}); float v=dot(k,q)+${w.toFixed(3)}*t, e=exp(sin(v)-1.); b+=${a.toFixed(2)}*vec3(e-.42,e*cos(v)*k); }`).join('\n')}
   b.yz=b.yz*R; o+=m*b*(1.-.75*smoothstep(uMael.z*1.25,uMael.z*.9,r)); if(r<uMael.z*2.1){ float y=maelH(p); o+=vec3(y,maelH(p+vec2(2.,0.))-y,maelH(p+vec2(0.,2.))-y)*vec3(1.,.5,.5); } } return o; }`;

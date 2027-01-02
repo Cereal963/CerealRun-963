@@ -18,13 +18,14 @@ import { remains, lay } from './remains.js';
 import { drift, bridge, fallen, crown } from './logs.js';
 import { slamRoot } from './roots.js';
 import { ravine } from './ravine.js';
+import { CORE, weave, lay as cross } from './crossing.js';
 
 // The later worlds each live in a file of their own and plug in here. What a world does not define falls back to the common parts below.
 export const DEF = { heaven, sunken, loom, grid };
 export const ORDER = ['jungle', 'desert', 'ocean', 'space', ...Object.keys(DEF)];
 export const NAMES = { jungle: 'The Drowned Wood', desert: 'The Bone Waste', ocean: 'The Black Tide', space: 'The Hollow Orbit' };
 export const LINES = { jungle: 'It was listening long before the rain.', desert: 'Something this large should not have been able to die.', ocean: 'They rise closer each time the sky breaks.', space: 'You were told it was a moon.' };
-export const SEC = 36, BACK = 4;       // lanes per world, lanes of visible ground behind the start
+const SEC = CORE; export const BACK = 4;       // lanes per world without its crossings (see crossing.js), lanes of visible ground behind the start
 export const MED = { jungle: -.75, desert: -.5, ocean: -1.15, space: -40 };   // level of the thing you must not touch
 const SOLID = new Set(['ground', 'hurdle', 'traffic', 'slam', 'volley', 'breach', 'pulse', 'roll']), DEEP = new Set(['bridge', 'crumble', 'gap', 'ravine']);
 export const solid = l => SOLID.has(l.kind), deep = l => DEEP.has(l.kind);
@@ -68,13 +69,13 @@ const foam = (hw, hd, y) => { // churned water around a hull
 
 // ---------- platforms: {o: object, hw, hd: half size you can stand on, y: standing height, sub: dives, sink: seconds before it gives way}
 const P = {
-  log: r => drift(r, mk, grp, foam),
+  log: (r, b, size) => drift(r, mk, grp, foam, size),
   croc(r) { const g = grp(mk(A.croc.body, MAT.skinV), mk(A.croc.eyes, MAT.eye, false)); g.children[0].position.y = g.children[1].position.y = -.50; g.add(foam(2.3, .6, -.71)); return { o: g, hw: 2.4, hd: .55, y: -.08, sub: 1, face: 1 }; },
   lily(r) { const m = mk(A.pad, MAT.lily); m.position.y = -.68; m.rotation.y = r() * 6; const g = grp(m); if (r() < .3) { const f = mk(A.flower, MAT.petal); f.position.set(.75, -.58, .6); g.add(f); } return { o: g, hw: 1.2, hd: 1.2, y: -.6, sink: 1.1 }; },
   slab(r) { const m = mk(r.pick(A.slab), MAT.sandObj); m.position.y = -.33; m.rotation.y = r() < .5 ? 0 : Math.PI; return { o: grp(m), hw: 1.7, hd: 1.15, y: .02 }; },
   coffin(r, b) { const m = mk(MDL.coffin, b === 'space' ? MAT.voidObj : MAT.sandStone); m.rotation.y = r() < .5 ? 0 : Math.PI; m.position.y = .05; return { o: grp(m), hw: 1.95, hd: 1.0, y: .12, hover: b === 'space' ? .7 : .4 }; },
   drum(r) { const m = mk(MDL.altar, MAT.altarV); m.rotation.y = r() * 6; return { o: grp(m), hw: 1.2, hd: 1.2, y: .06, sink: 1.0 }; },
-  raft(r) { const f = A.raft(r.int(1, 99), r.int(6, 9)), g = grp(mk(f.geo, MAT.raftLog), mk(f.rope, MAT.cloth, false), foam(f.hw, 1.3, .02)); return { o: g, hw: f.hw, hd: 1.4, y: .27, own: 2 }; },
+  raft(r, b, size) { const n = size && (size < .70 ? 4 : size < .82 ? 5 : size < .93 ? 6 : size < 1.1 ? 7 : 9), R = A.rafts ??= new Map(); if (n && !R.has(n)) R.set(n, A.raft(n * 7, n)); const f = n ? R.get(n) : A.raft(r.int(1, 99), r.int(6, 9)), g = grp(mk(f.geo, MAT.raftLog), mk(f.rope, MAT.cloth, false), foam(f.hw, 1.3, .02)); return { o: g, hw: f.hw, hd: 1.4, y: .27, own: 2, sized: 1 }; },
   boat(r) { const m = mk(MDL.boat, MAT.boatV); m.position.y = -.12; return { o: grp(m, foam(2.4, .9, .05)), hw: 2.2, hd: .85, y: .5 }; },
   whale(r) { const g = grp(mk(A.whaleBody, MAT.whale), mk(A.whaleSpots, MAT.bone, false)); g.children.forEach(c => c.position.y = .02); g.add(foam(3.9, 1.1, .1)); return { o: g, hw: 3.6, hd: 1.05, y: .74, sub: 1, face: 1, spout: 1 }; },
   float(r) { const m = mk(MDL.raftbox, MAT.woodV); m.rotation.y = r.range(-.12, .12); return { o: grp(m, foam(1.1, 1, .08)), hw: 1.2, hd: 1.1, y: .27, sink: 1.1 }; },
@@ -96,7 +97,7 @@ const RULES = {
   space: { float: ['asteroid', 'shard', 'coffin'], pads: 'hex', traffic: ['ray'], v: [1.5, 2.8], tv: [8, 11.5], bag: ['river', 'traffic', 'pulse', 'chasm', 'breach', 'river', 'traffic'], must: ['slam', 'crumble', 'gauntlet'] },
 };
 // ---------- lane plan: a river first, then the world's signature traps shuffled in with the rest, always with ground to breathe between
-function plan(biome, s0, d, r) {
+export function plan(biome, s0, d, r) {
   const R = RULES[biome], out = [], sets = [], once = R.once; let hold = once ? once[1] + 2 : 0; const room = () => SEC - 4 - out.length - hold, add = (kind, o = {}) => { out.push({ i: s0 + out.length, kind, blocked: [], items: [], boxes: [], posts: [], walls: [], ...o }); return out[out.length - 1]; };
   for (let i = 0; i < (s0 ? 3 : 2); i++) add('ground', { calm: 1 }); let dir = r.sign(); const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r.int(0, i);[a[i], a[j]] = [a[j], a[i]]; } return a; };
   const must = shuf(R.must), bag = shuf(R.bag); let seq = ['river']; while (must.length || bag.length) { const p = must.length && (seq.length % 2 === 1 || !bag.length) ? must.shift() : bag.shift(); if (p !== seq[seq.length - 1]) seq.push(p); else if (bag.length) bag.push(p); else break; }
@@ -131,9 +132,9 @@ function pulseMesh(lane, biome) {
 
 // ---------- what each kind of lane is made of
 const KIND = {
-  float(S, l, sc) { move(S, l, P, [2.0, 3.9 + S.d * .7]); },
+  float(S, l, sc) { if (!l.set) move(S, l, P, [2.0, 3.9 + S.d * .7]); },
   traffic(S, l, sc) { move(S, l, H, l.type === 'boulder' || l.type === 'mine' ? [8, 14] : [11, 19]); l.hit = (x, y, z) => { if (Math.abs(z - l.z) > 1.9) return; for (const p of l.items) if (p.o.visible && Math.abs(p.x - x) < p.hw + .24 && Math.abs(l.z - z) < p.hd + .24 && y < p.h - .2) return l.type; }; },
-  pads(S, l) { const r = S.r, cols = new Set(); for (let q = 0; q < 7; q++) cols.add(r.int(-COLS, COLS)); for (const c of cols) { const p = P[l.type](r, S.biome); p.x = c * C; p.z = l.z; p.top = 0; p.o.position.set(p.x, 0, l.z); p.ph = r() * 6; p.dip = p.dv = p.sunk = 0; p.lane = l; l.items.push(p); l.boxes.push(p); S.group.add(p.o); }
+  pads(S, l) { if (l.set) return; const r = S.r, cols = new Set(); for (let q = 0; q < 7; q++) cols.add(r.int(-COLS, COLS)); for (const c of cols) { const p = P[l.type](r, S.biome); p.x = c * C; p.z = l.z; p.top = 0; p.o.position.set(p.x, 0, l.z); p.ph = r() * 6; p.dip = p.dv = p.sunk = 0; p.lane = l; l.items.push(p); l.boxes.push(p); S.group.add(p.o); }
     l.up = (t, dt) => { for (const p of l.items) { spring(p, dt, 80, 8); if (dt) { if (p.on) { p.held = (p.held || 0) + dt; if (p.held > p.sink) p.sunk = Math.min(1, p.sunk + dt * 1.6); } else { p.held = 0; if (p.sunk > 0) { p.rest = (p.rest || 0) + dt; if (p.rest > 1.6) p.sunk = Math.max(0, p.sunk - dt * 1.2); if (!p.sunk) p.rest = 0; } } }
       const warn = p.on && p.held > p.sink * .4 ? .035 * Math.sin(t * 46) : 0; let y = S.biome === 'ocean' ? S.med + waveH(p.x, l.z, t) + .3 : S.biome === 'desert' ? 0 : .025 * Math.sin(t * 1.6 + p.ph); y -= p.sunk * (S.biome === 'space' ? 9 : S.def ? S.def.sink ?? 9 : 1.8); if (p.up) y += p.up(p, t, dt) || 0; p.top = y + p.y - p.dip; p.gone = p.sunk > .55; p.o.position.set(p.x + warn, y - p.dip, l.z); p.o.visible = p.sunk < .99; if (S.biome === 'ocean') p.o.rotation.z = (waveH(p.x + 1, l.z, t) - waveH(p.x - 1, l.z, t)) / 2 * .7; } }; },
   hurdle(S, l, sc) { const b = S.biome, h = .86; l.walls.push({ x0: -30, x1: 30, z0: l.z - .40, z1: l.z + .40, h }); const bx = { x: 0, z: l.z, hw: 14, hd: .42, top: h }, y = h - .54; l.boxes.push(bx);
@@ -179,6 +180,7 @@ function move(S, l, lib, gap) { const r = S.r, G = S.group, b = S.biome, traffic
   } }; }
 // ---------- traps that span several lanes
 const SET = {
+  great: cross(P), medium: cross(P),
   ravine,
   *gauntlet(S, s, sc) { const b = S.biome, G = S.group, r = S.r, i1 = s.i0 + s.n - 1, zm = -(s.i0 + i1) / 2 * L, skip = s.n > 4 && (S.d > .3 || r() < .5) ? r.int(2, s.n - 3) : -1; s.skip = skip;
     if (b === 'jungle') for (const [a, e] of skip < 0 ? [[-.9, s.n - .1]] : [[-.9, skip - .553], [skip + .553, s.n - .1]]) { const { m, box } = yield* bridge(s.x, -(s.i0 + a) * L, -(s.i0 + e) * L, mk); G.add(m); s.lanes.forEach(l => l.boxes.push(box)); }
@@ -198,16 +200,17 @@ const SET = {
 // ---------- section
 export class Section {
   constructor(biome, s0, d, seed) {
-    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.seed = seed; this.end = s0 + SEC; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = plan(biome, s0, d, this.r); this.lanes = p.out; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
+    this.biome = biome; this.def = DEF[biome]; this.s0 = s0; this.seed = seed; this.d = d; this.group = new THREE.Group(); this.r = rng(seed); this.t = 0; const p = weave(plan(biome, s0, d, this.r), biome, s0, d, RULES[biome].v, seed); this.lanes = p.out; this.end = s0 + p.out.length; this.sets = p.sets; this.med = MED[biome]; this.ready = false; this.own = []; this.events = []; this.actors = []; this.flamePts = []; this.watchers = []; this.strips = []; this.lods = []; this.hazards = []; this.lampPts = [];
     this.z0 = -s0 * L; this.z1 = -this.end * L; this.gateZ = -(this.end - .5) * L - (biome === 'desert' ? 7 : this.def?.gateBack ?? 3); for (const l of this.lanes) l.z = -l.i * L; if (biome === 'ocean') this.prop = deckProp; if (biome === 'space') this.prop = orbitProp; this.job = this.build();
   }
   lane(i) { return this.lanes[i - this.s0]; }
+  per(n, past = 0) { return Math.round(n * (this.lanes.length * L + past) / (CORE * L + past)); }   // as many as n would be in a level without the long crossings: for whatever is strewn over all of it, and past metres before and beyond
   get loaded() { return !PACK[this.biome] || ready.has(this.biome); }
   work(ms) { if (this.ready) return true; if (!this.loaded) return false; const t = performance.now(); while (performance.now() - t < ms) if (this.job.next().done) { this.ready = true; return true; } return false; }
   finish() { if (!this.loaded) throw new Error('world not loaded: ' + this.biome); while (!this.ready) this.work(50); }
   leadsTo(b) { const u = this.film.material.uniforms; u.cube.value = skyCube(b); u.k.value = ENV[b].exposure; }   // the world whose sky shows through the gate, when it is not the usual next one
   profile(test) { // 0..1 mask along z for lanes that pass the test, softened at the banks
-    const z0 = this.z0 + (BACK + 12) * L, n = Math.ceil((SEC + BACK + 60) * L / .2), a = new Float32Array(n), b = new Float32Array(n);
+    const z0 = this.z0 + (BACK + 12) * L, n = Math.ceil((this.lanes.length + BACK + 60) * L / .2), a = new Float32Array(n), b = new Float32Array(n);
     for (let i = 0; i < n; i++) { const z = z0 - i * .2, l = this.lane(Math.round(-z / L)); a[i] = l && test(l) ? 1 : 0; } for (let p = 0; p < 2; p++) { for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = -2; k <= 2; k++) { const v = a[i + k]; if (v !== undefined) { s += v; c++; } } b[i] = s / c; } a.set(b); }
     return z => { const f = (z0 - z) / .2, i = Math.floor(f); if (i < 0 || i >= n - 1) return 0; return lerp(a[i], a[i + 1], f - i); };
   }
@@ -241,13 +244,13 @@ export class Section {
     if (biome === 'desert') yield* remains(); if (biome === 'space') yield* relics(this.detail < .5);
     const BL = this.def?.blocks || { jungle: ['kin', 'graveJ', 'rock', 'rock', 'stump', 'column', 'brazier'], desert: ['remains', 'remains', 'pillar', 'sandrock', 'brazier', 'remains'], ocean: ['crate', 'barrels', 'bollard', 'brazier', 'statue'], space: ['statue', 'arms', 'arms', 'brazier', 'columnS'] }[biome], LP = this.def?.lamp || 'brazier';
     for (const l of lanes) for (const x of l.blocked) this.prop(sc, r.pick(BL), x, l.z + r.range(-.25, .25), l, r, col(.8, 1.1));
-    for (const x of [-5.4, 5.4]) this.prop(sc, LP, x, z0 - L * .9, lanes[0], r); for (const x of [-8.6, 8.6]) this.prop(sc, LP, x, z1 + L * .9, lanes[SEC - 1], r);
+    for (const x of [-5.4, 5.4]) this.prop(sc, LP, x, z0 - L * .9, lanes[0], r); for (const x of [-8.6, 8.6]) this.prop(sc, LP, x, z1 + L * .9, lanes[lanes.length - 1], r);
     // ----- movers and traps
     for (const l of lanes) { KIND[l.kind]?.(this, l, sc); yield; } for (const s of this.sets) { const w = SET[s.type](this, s, sc); if (w?.next) yield* w; yield; }
     yield* (this.def ? this.def.scenery(this, sc, Hf, river, abyss, road) : scenery(this, sc, Hf, river, abyss, road));
     sc.flush(); this.scatter = sc; if (this.flamePts.length) G.add(flames(this.flamePts)); yield;
     // ----- the fog gate
-    const last = lanes[SEC - 1], gz = this.gateZ, gq = this.def?.gate?.(this, gz), hw = gq ? gq.hw : biome === 'desert' ? 11.6 : 10.2; for (const s of [-1, 1]) last.walls.push({ x0: s > 0 ? hw : -40, x1: s > 0 ? 40 : -hw, z0: gz - 9, z1: gz + 6.5, h: 99 });
+    const last = lanes[lanes.length - 1], gz = this.gateZ, gq = this.def?.gate?.(this, gz), hw = gq ? gq.hw : biome === 'desert' ? 11.6 : 10.2; for (const s of [-1, 1]) last.walls.push({ x0: s > 0 ? hw : -40, x1: s > 0 ? 40 : -hw, z0: gz - 9, z1: gz + 6.5, h: 99 });
     if (gq); else if (biome === 'desert') { const sk = mk(MDL.skull, MAT.boneGiant); sk.scale.setScalar(1.12); sk.position.set(0, -.6, gz - 1.5); G.add(sk); } else { const g = mk(MDL.gate, biome === 'jungle' ? MAT.mossGiant : biome === 'ocean' ? MAT.seaGiant : MAT.voidGiant); g.position.set(0, -.4, gz); G.add(g); }
     const next = ORDER[(ORDER.indexOf(biome) + 1) % ORDER.length], fw = gq ? gq.fw : biome === 'desert' ? 30 : 23, fh = gq ? gq.fh : biome === 'desert' ? 19 : 41, film = new THREE.Mesh(own(new THREE.PlaneGeometry(fw, fh)), new THREE.ShaderMaterial({ uniforms: { ...U, cube: { value: skyCube(next) }, k: { value: ENV[next].exposure }, torn: { value: biome === 'desert' || gq?.torn ? 1 : 0 } }, transparent: true, side: THREE.DoubleSide, vertexShader: `varying vec2 p; varying vec3 vW; void main(){ p=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `varying vec2 p; varying vec3 vW; uniform samplerCube cube; uniform float k,torn; ${COMMON} void main(){ ${gq?.clip ? `if(${gq.clip}) discard; ` : ''}float t=uTime*.022; vec2 q=vW.xy*vec2(.020,.009); float a=texture2D(uNoise,q+vec2(t*.3,-t)).r, b=texture2D(uNoise,q*2.1-vec2(t*.5,t*1.5)+a*.16).r, c2=texture2D(uNoise,q*vec2(5.,2.6)+vec2(-t*.6,-t*2.6)+b*.12).g; float f=a*.52+b*.33+c2*.15; vec3 d=normalize(vW-cameraPosition); d=normalize(d+vec3(b-.5,(a-.5)*.6,0.)*.35); float dist=distance(vW,cameraPosition), nr=smoothstep(46.,9.,dist); vec3 sk=textureLod(cube,normalize(vec3(d.x,abs(d.y)+.04,d.z)),mix(3.,.4,nr)).rgb*k;
@@ -272,7 +275,7 @@ export class Section {
   slab(l, g, m) { if (!l) return; const f = fit(g, .3, 1.1, .22), e = m.elements, s = Math.hypot(e[0], e[1], e[2]), c = Math.abs(e[0]), n = Math.abs(e[8]), at = (o, y) => V(o.x, y, o.z).applyMatrix4(m), p = at(f.foot, .6), q = at(f.top, f.h), w = f.foot.hw * c + f.foot.hd * n, d = f.foot.hd * c + f.foot.hw * n; l.walls.push({ x0: p.x - w < 1 - W ? -W - 2 : p.x - w, x1: p.x + w > W - 1 ? W + 2 : p.x + w, z0: p.z - d, z1: p.z + d, h: q.y }); l.boxes.push({ x: q.x, z: q.z, hw: f.top.hw * c + f.top.hd * n, hd: f.top.hd * c + f.top.hw * n, top: q.y }); }
   // ---------- motion. Positions are pure functions of time wherever possible.
   update(t, dt, pz, all) {
-    this.t = t; const pi = -pz / L; this.k = clamp((this.z0 - pz) / (this.z0 - this.z1)); if (!all) for (const f of this.actors) f(t, dt, pz, this.k);
+    this.t = t; if (dt) this.dt = dt; const pi = -pz / L; this.k = clamp((this.z0 - pz) / (this.z0 - this.z1)); if (!all) for (const f of this.actors) f(t, dt, pz, this.k);
     for (const l of this.lanes) { if (!l.up || (!all && (l.i < pi - 7 || l.i > pi + 28))) continue; l.up(t, dt, Math.abs(l.i - pi) < 12, pz); }
     for (const s of this.sets) if (s.up && (all || (s.i0 < pi + 26 && s.i0 + s.n > pi - 7))) s.up(t, dt, pz);
     for (const w of this.watchers) { const p = w.g.position, dz = pz - p.z, dx = (this.px || 0) - p.x, d = Math.hypot(dx, dz); w.o.visible = d < (w.at ?? 9 * this.detail + 3); w.f.visible = !w.o.visible; if (!dt || d > (w.reach ?? 70) || !this.eye || d < w.near) continue; const seen = (-dx * this.eye.x - dz * this.eye.z) / (d + .01) > (d < 4 ? .2 : .52); if (seen) continue; let a = Math.atan2(dx, dz) - w.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); w.g.rotation.y += clamp(a, -(w.sp ?? 2.6) * dt, (w.sp ?? 2.6) * dt); w.moved?.(); } // they only turn while you are looking away
@@ -288,7 +291,7 @@ export class Section {
   push(p, rad, y) { // slide p out of anything solid
     const i = Math.round(-p.z / L); for (let j = i - 1; j <= i + 1; j++) { const l = this.lane(j); if (!l) continue; for (const o of l.posts) { if (y > o.h - .35) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), R = rad + (o.r1 === undefined ? o.r : lerp(o.r, o.r1, clamp(y / o.h))); if (d < R && d > 1e-4) { p.x = o.x + dx / d * R; p.z = o.z + dz / d * R; p.bumped = 1; } } }
     for (let j = i - 3; j <= i + 3; j++) { const l = this.lane(j); if (l) for (const w of l.walls) { if (y > w.h - .22 || p.x < w.x0 - rad || p.x > w.x1 + rad || p.z < w.z0 - rad || p.z > w.z1 + rad) continue; const a = p.x - (w.x0 - rad), b = w.x1 + rad - p.x, c = p.z - (w.z0 - rad), d = w.z1 + rad - p.z, m = Math.min(a, b, c, d); if (m === a) p.x = w.x0 - rad; else if (m === b) p.x = w.x1 + rad; else if (m === c) p.z = w.z0 - rad; else p.z = w.z1 + rad; p.bumped = 1; } }
-    const l = this.lane(i); if ((!l || solid(l)) && Math.abs(p.x) > W) p.x = Math.sign(p.x) * W;
+    const l = this.lane(i), out = Math.abs(p.x) - W; if ((!l || solid(l)) && out > 0) p.x = Math.sign(p.x) * (W + (l?.shore ? clamp(out - 14 * (this.dt || 0), 0, this.H ? 9 : 2.6) : 0));   // stepping off a platform that had drifted wide: walked in, not snapped in
   }
   liquid(x, z, t) { const l = this.lane(Math.round(-z / L)); if (this.def) return this.def.liquid?.(this, x, z, t, l) ?? -99; if (this.biome === 'ocean') return this.med + waveH(x, z, t); if (this.biome === 'space' || (l && deep(l))) return -99; return this.med; }
   danger(x, y, z) { for (const h of this.hazards) { const c = h(x, y, z); if (c) return c; } const i = Math.round(-z / L); for (let j = i - 1; j <= i + 1; j++) { const h = this.lane(j)?.hit; if (h) { const c = h(x, y, z); if (c) return c; } } return null; }

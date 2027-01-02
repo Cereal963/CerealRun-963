@@ -10,6 +10,7 @@ import { Laser } from './laser.js';
 import { Player, RUN } from './player.js';
 import { Sound } from './audio.js';
 import { HEARD, WARNS } from './murmurs.js';
+import { CORE, over as crossing, HEARD as CROSS, WARNS as MIND, SOUNDS } from './crossing.js';
 import { Deal } from './order.js';
 import { artReady, showArt } from './title.js';
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
@@ -69,6 +70,7 @@ const LOUD = new Set(['windup', 'slam', 'draw', 'rumble', 'jet', 'thud', 'blade'
 for (const d of Object.values(DEF)) { Object.assign(EV, d.events); Object.assign(Sound.prototype, d.sfx); }
 Object.assign(EV, { shUpArm: [50, 0], shThrow: [50, .2], shBy: [6, .5], shStick: [24, .8], shWet: [26, 0], shReel: [26, 0], shDive: [46, 0], shUp: [46, 0] }); LOUD.add('shUpArm');   // the hunters of The Black Tide
 Object.assign(EV, HEARD); for (const k of WARNS) LOUD.add(k);   // what is new in The Drowned Wood
+Object.assign(EV, CROSS); Object.assign(Sound.prototype, SOUNDS); for (const k of MIND) LOUD.add(k);   // the crossings
 function events() {
   const g = player; for (const e of cur.events) {
     const dx = e.x - g.x, dz = e.z - g.z, d = Math.hypot(dx, dz), y = look.yaw, pan = clamp((dx * Math.cos(y) - dz * Math.sin(y)) / (d + 3), -.9, .9);
@@ -91,7 +93,7 @@ function step(dt) {
     runT += dt; inp.f = clamp((held.f ? 1 : 0) - (held.b ? 1 : 0) + stick.y, -1, 1); inp.r = clamp((held.r ? 1 : 0) - (held.l ? 1 : 0) + stick.x, -1, 1); inp.sprint = !!(held.s || stick.run); inp.hold = touch || !!held.j;
     g.update(dt, T, cur, laser.z, inp, look.behind ? look.yaw : look.yaw); if (!g.dead && g.z < cur.gateZ) enterNext();
     if (deal && next && !next.loaded && cur.k > .3) queueNext(here);   // in Infinite, a world still on its way by now lets one that is here go first, while there is time to build it
-    if (g.z < g.start - 3) laser.on = true; if (laser.on && !g.dead) { const v = 2.7 + Math.min(2.3, g.dist * .0032) - (runT < 8 ? .7 : 0); laser.z -= v * dt; laser.z = Math.min(laser.z, g.z + 36); } else if (g.dead) laser.z -= (g.dead === 'laser' ? 9 : 5) * dt;
+    if (g.z < g.start - 3) laser.on = true; if (laser.on && !g.dead) { const x = crossing(cur, g.z), w = 2.7 + Math.min(2.3, (count + cur.k) * CORE * L * .0032) - (runT < 8 ? .7 : 0), v = x ? Math.min(w, x.pace) : w; laser.z -= v * dt; laser.z = Math.min(laser.z, g.z + 36); } else if (g.dead) laser.z -= (g.dead === 'laser' ? 9 : 5) * dt;
     const nm = !g.dead ? cur.nearMiss(g.x, g.z) : 9; if (nm < 1.3 && T - lastHit > .6) { lastHit = T; snd.whoosh(clamp(1.4 - nm)); g.shake = Math.max(g.shake, .6); }
     if (g.dead && g.deadT > 2.1) over();
   }
