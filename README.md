@@ -53,6 +53,8 @@ src/                Game code
   order.js          The random order of the worlds in Infinite
   core.js           Shared state, geometry helpers, materials and asset loading
   world.js          Builds each world and runs everything that moves in it
+  crossing.js       The two long crossings of every level: how long a level is, what drifts past
+                    in each world, the resting place, and the platform that does something new
   player.js         First-person movement
   laser.js          The wall behind you
   remains.js        The skeletons lying in The Bone Waste, and what they stop and hold
